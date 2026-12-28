@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Save, Loader2, CheckCircle2 } from "lucide-react";
+import { Save, Loader2, CheckCircle2, ExternalLink, CreditCard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,9 @@ export function SettingsClient({
   settings,
   currentPlan,
   plans,
+  subscription,
+  billingEvents = [],
+  paddleReady = false,
   usage,
   canManageBusiness,
 }: {
@@ -26,6 +29,9 @@ export function SettingsClient({
   settings: any;
   currentPlan: any;
   plans: any[];
+  subscription?: any;
+  billingEvents?: any[];
+  paddleReady?: boolean;
   usage: { services: number; staff: number };
   canManageBusiness: boolean;
 }) {
@@ -34,6 +40,92 @@ export function SettingsClient({
     "business"
   );
   const [saving, setSaving] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
+  const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
+  const [portalBusy, setPortalBusy] = useState(false);
+
+  async function ensurePaddleScript(): Promise<any> {
+    if (typeof window === "undefined") return null;
+    const w = window as any;
+    if (w.Paddle) return w.Paddle;
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Failed to load Paddle.js"));
+      document.head.appendChild(script);
+    });
+    return (window as any).Paddle;
+  }
+
+  async function handleUpgrade(planSlug: string) {
+    setCheckoutBusy(planSlug);
+    try {
+      const res = await fetch("/api/paddle/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessId: business.id,
+          planSlug,
+          billingCycle,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Unable to start Paddle checkout");
+        return;
+      }
+
+      const Paddle = await ensurePaddleScript();
+      if (!Paddle) {
+        toast.error("Unable to load Paddle checkout.");
+        return;
+      }
+
+      if (data.environment === "sandbox") {
+        Paddle.Environment.set("sandbox");
+      }
+      Paddle.Initialize({
+        token: data.clientToken,
+        eventCallback: (evt: any) => {
+          if (evt?.name === "checkout.completed") {
+            toast.success("Payment completed! Your plan will activate momentarily.");
+            router.refresh();
+          }
+        },
+      });
+
+      Paddle.Checkout.open({
+        items: [{ priceId: data.priceId, quantity: 1 }],
+        customer: data.customerEmail ? { email: data.customerEmail } : undefined,
+        customData: data.customData,
+      });
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to launch Paddle checkout");
+    } finally {
+      setCheckoutBusy(null);
+    }
+  }
+
+  async function handleOpenPortal() {
+    setPortalBusy(true);
+    try {
+      const res = await fetch("/api/paddle/portal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ businessId: business.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        toast.error(data.error || "Unable to open billing portal");
+        return;
+      }
+      window.open(data.url, "_blank", "noopener,noreferrer");
+    } finally {
+      setPortalBusy(false);
+    }
+  }
 
   // Business fields
   const [bizName, setBizName] = useState(business.name || "");
@@ -377,11 +469,28 @@ export function SettingsClient({
       {tab === "subscription" && (
         <div className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Current Usage — {currentPlan?.name || "Starter"} Plan</CardTitle>
-              <CardDescription>
-                Entitlements are managed centrally via platform subscription tiers.
-              </CardDescription>
+            <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <CardTitle>Current Usage — {currentPlan?.name || "Starter"} Plan</CardTitle>
+                <CardDescription>
+                  Billing powered by Paddle. Subscriptions activate automatically upon verified payment.
+                </CardDescription>
+              </div>
+              {subscription?.paddle_customer_id && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleOpenPortal}
+                  disabled={portalBusy}
+                >
+                  {portalBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CreditCard className="h-3.5 w-3.5" />
+                  )}
+                  Manage Billing &amp; Invoices <ExternalLink className="h-3 w-3" />
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-[10px] bg-[#F7F9F6] p-4">
@@ -399,9 +508,49 @@ export function SettingsClient({
             </CardContent>
           </Card>
 
+          {/* Monthly / Yearly Toggle */}
+          <div className="flex items-center justify-between">
+            <h3 className="font-heading text-base font-bold text-[#17251B]">
+              Choose a Plan
+            </h3>
+            <div className="inline-flex rounded-[9px] border border-[#E3E9E1] bg-white p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setBillingCycle("monthly")}
+                className={`rounded-[7px] px-3 py-1.5 font-semibold cursor-pointer ${
+                  billingCycle === "monthly"
+                    ? "bg-[#245C35] text-white"
+                    : "text-[#69766B]"
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle("yearly")}
+                className={`rounded-[7px] px-3 py-1.5 font-semibold cursor-pointer ${
+                  billingCycle === "yearly"
+                    ? "bg-[#245C35] text-white"
+                    : "text-[#69766B]"
+                }`}
+              >
+                Yearly (Save ~17%)
+              </button>
+            </div>
+          </div>
+
           <div className="grid gap-4 md:grid-cols-3">
             {plans.map((p) => {
               const isCurrent = p.slug === currentPlan?.slug;
+              const priceCents =
+                billingCycle === "yearly"
+                  ? p.price_yearly_cents
+                  : p.price_monthly_cents;
+              const hasPriceId = Boolean(
+                billingCycle === "yearly"
+                  ? p.paddle_price_id_yearly
+                  : p.paddle_price_id_monthly
+              );
               return (
                 <Card
                   key={p.id}
@@ -419,11 +568,13 @@ export function SettingsClient({
                       )}
                     </div>
                     <p className="font-heading text-3xl font-extrabold text-[#245C35]">
-                      {p.price_monthly_cents === 0
+                      {priceCents === 0
                         ? "Free"
-                        : formatCurrency(p.price_monthly_cents, p.currency)}
-                      {p.price_monthly_cents > 0 && (
-                        <span className="text-xs font-normal text-[#69766B]">/mo</span>
+                        : formatCurrency(priceCents, p.currency)}
+                      {priceCents > 0 && (
+                        <span className="text-xs font-normal text-[#69766B]">
+                          /{billingCycle === "yearly" ? "yr" : "mo"}
+                        </span>
                       )}
                     </p>
                     <p className="text-xs text-[#69766B]">{p.description}</p>
@@ -439,22 +590,56 @@ export function SettingsClient({
                       </li>
                     </ul>
                     <Button
-                      variant={isCurrent ? "outline" : "secondary"}
+                      variant={isCurrent ? "outline" : "primary"}
                       className="w-full"
-                      disabled={isCurrent}
-                      onClick={() =>
-                        toast.info(
-                          "Connect a billing provider (Stripe) in Integrations before activating paid plan upgrades."
-                        )
-                      }
+                      disabled={isCurrent || priceCents === 0 || checkoutBusy === p.slug}
+                      onClick={() => handleUpgrade(p.slug)}
                     >
-                      {isCurrent ? "Active Plan" : "Billing Integration Required"}
+                      {checkoutBusy === p.slug ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" /> Opening Checkout...
+                        </>
+                      ) : isCurrent ? (
+                        "Active Plan"
+                      ) : priceCents === 0 ? (
+                        "Included Free"
+                      ) : !paddleReady || !hasPriceId ? (
+                        "Upgrade via Paddle"
+                      ) : (
+                        `Upgrade to ${p.name}`
+                      )}
                     </Button>
                   </CardContent>
                 </Card>
               );
             })}
           </div>
+
+          {billingEvents.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Billing History</CardTitle>
+                <CardDescription>Verified Paddle subscription events</CardDescription>
+              </CardHeader>
+              <CardContent className="divide-y divide-[#E3E9E1]">
+                {billingEvents.map((ev) => (
+                  <div key={ev.id} className="flex items-center justify-between py-2.5 text-xs">
+                    <div>
+                      <p className="font-semibold text-[#17251B]">{ev.event_type}</p>
+                      <p className="text-[#69766B]">
+                        {new Date(ev.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    {ev.amount_cents != null && (
+                      <span className="font-bold text-[#245C35]">
+                        {formatCurrency(ev.amount_cents, ev.currency || "USD")}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
     </div>

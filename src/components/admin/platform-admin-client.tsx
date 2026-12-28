@@ -64,6 +64,8 @@ export function PlatformAdminClient({
         price_monthly_cents: plan.price_monthly_cents,
         max_staff: plan.max_staff,
         max_services: plan.max_services,
+        paddle_price_id_monthly: plan.paddle_price_id_monthly || null,
+        paddle_price_id_yearly: plan.paddle_price_id_yearly || null,
       })
       .eq("id", plan.id);
     if (error) {
@@ -244,6 +246,32 @@ export function PlatformAdminClient({
                       onChange={(e) => {
                         const next = [...plans];
                         next[idx] = { ...p, max_services: Number(e.target.value) };
+                        setPlans(next);
+                      }}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-[#69766B]">Paddle Monthly Price ID (pri_...)</span>
+                    <Input
+                      className="mt-1 h-8 font-mono text-xs"
+                      placeholder="pri_01..."
+                      value={p.paddle_price_id_monthly || ""}
+                      onChange={(e) => {
+                        const next = [...plans];
+                        next[idx] = { ...p, paddle_price_id_monthly: e.target.value };
+                        setPlans(next);
+                      }}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-[#69766B]">Paddle Yearly Price ID (pri_...)</span>
+                    <Input
+                      className="mt-1 h-8 font-mono text-xs"
+                      placeholder="pri_01..."
+                      value={p.paddle_price_id_yearly || ""}
+                      onChange={(e) => {
+                        const next = [...plans];
+                        next[idx] = { ...p, paddle_price_id_yearly: e.target.value };
                         setPlans(next);
                       }}
                     />

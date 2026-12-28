@@ -37,7 +37,13 @@ interface PublicBookingFlowProps {
   settings: any;
   services: any[];
   categories: any[];
-  staff: Array<{ id: string; full_name: string; job_title: string; bio: string }>;
+  staff: Array<{
+    id: string;
+    full_name: string;
+    job_title: string;
+    bio: string;
+    avatar_url?: string | null;
+  }>;
   hours: any[];
   questions: any[];
   websiteConfig?: any | null;
@@ -210,12 +216,32 @@ export function PublicBookingFlow({
     <div className="min-h-screen bg-[#F7F9F6]">
       {/* Business Header Banner */}
       <header
-        className="border-b border-[#E3E9E1] text-white"
+        className="relative overflow-hidden border-b border-[#E3E9E1] text-white"
         style={{ backgroundColor: business.brand_accent_color || "#245C35" }}
       >
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        {business.cover_url && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={business.cover_url}
+              alt=""
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/25 to-transparent" />
+          </>
+        )}
+        <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
+            <div className="flex items-start gap-4">
+              {business.logo_url && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={business.logo_url}
+                  alt={business.name}
+                  className="h-14 w-14 shrink-0 rounded-[12px] border border-white/20 bg-white object-cover p-1 shadow-xs"
+                />
+              )}
+              <div className="min-w-0">
               <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-[#EAF2E6]">
                 {websiteConfig?.hero?.badge || business.category}
               </span>
@@ -243,6 +269,7 @@ export function PublicBookingFlow({
                     <Mail className="h-3.5 w-3.5" /> {business.email}
                   </span>
                 )}
+              </div>
               </div>
             </div>
             <Link
@@ -312,23 +339,33 @@ export function PublicBookingFlow({
                             }}
                             className="flex w-full items-center justify-between gap-4 rounded-[12px] border border-[#E3E9E1] bg-white p-4 text-left transition-all hover:border-[#78B957] hover:bg-[#F7F9F6] cursor-pointer"
                           >
-                            <div>
-                              <p className="font-heading text-base font-bold text-[#17251B]">
-                                {svc.name}
-                              </p>
-                              {svc.description && (
-                                <p className="mt-0.5 text-xs text-[#69766B]">
-                                  {svc.description}
-                                </p>
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              {svc.image_url && (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={svc.image_url}
+                                  alt={svc.name}
+                                  className="h-16 w-16 shrink-0 rounded-[10px] border border-[#E3E9E1] object-cover"
+                                />
                               )}
-                              <div className="mt-2 flex items-center gap-3 text-xs text-[#69766B]">
-                                <span className="inline-flex items-center gap-1">
-                                  <Clock className="h-3.5 w-3.5 text-[#245C35]" />
-                                  {formatServiceDuration(svc)}
-                                </span>
-                                <span className="capitalize">
-                                  {String(svc.service_type).replace("_", " ")}
-                                </span>
+                              <div className="min-w-0">
+                                <p className="font-heading text-base font-bold text-[#17251B] break-words">
+                                  {svc.name}
+                                </p>
+                                {svc.description && (
+                                  <p className="mt-0.5 text-xs text-[#69766B] line-clamp-2">
+                                    {svc.description}
+                                  </p>
+                                )}
+                                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#69766B]">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Clock className="h-3.5 w-3.5 text-[#245C35]" />
+                                    {formatServiceDuration(svc)}
+                                  </span>
+                                  <span className="capitalize">
+                                    {String(svc.service_type).replace("_", " ")}
+                                  </span>
+                                </div>
                               </div>
                             </div>
                             <div className="text-right shrink-0">
@@ -389,9 +426,18 @@ export function PublicBookingFlow({
                           }}
                           className="flex items-center gap-3 rounded-[12px] border border-[#E3E9E1] bg-white p-4 text-left hover:border-[#78B957] hover:bg-[#F7F9F6] cursor-pointer"
                         >
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#245C35] font-heading font-bold text-white">
-                            {st.full_name[0]?.toUpperCase()}
-                          </div>
+                          {st.avatar_url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={st.avatar_url}
+                              alt={st.full_name}
+                              className="h-11 w-11 shrink-0 rounded-full border border-[#E3E9E1] object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#245C35] font-heading font-bold text-white">
+                              {st.full_name[0]?.toUpperCase()}
+                            </div>
+                          )}
                           <div className="min-w-0">
                             <p className="truncate font-heading text-sm font-bold text-[#17251B]">
                               {st.full_name}
@@ -775,20 +821,62 @@ export function PublicBookingFlow({
             </p>
             {Array.isArray(websiteConfig.about.highlights) &&
               websiteConfig.about.highlights.length > 0 && (
-                <div className="grid gap-3 pt-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
                   {websiteConfig.about.highlights.map((hl: string, i: number) => (
                     <div
                       key={i}
-                      className="flex items-center gap-2 rounded-lg bg-[#EAF2E6] px-3.5 py-2.5 text-xs font-semibold text-[#245C35]"
+                      className="flex items-start gap-2 rounded-lg bg-[#EAF2E6] px-3.5 py-2.5 text-xs font-semibold text-[#245C35] min-w-0"
                     >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#78B957]" />
-                      <span>{hl}</span>
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#78B957]" />
+                      <span className="break-words">{hl}</span>
                     </div>
                   ))}
                 </div>
               )}
           </section>
         )}
+
+        {Array.isArray(websiteConfig?.testimonials) &&
+          websiteConfig.testimonials.length > 0 && (
+            <section className="mt-6 space-y-4">
+              <h2 className="font-heading text-xl font-bold text-[#17251B]">
+                What Our Clients Say
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {websiteConfig.testimonials.map((t: any, idx: number) => (
+                  <div key={idx} className="booq-card p-5 space-y-3">
+                    <p className="text-sm leading-relaxed text-[#69766B] break-words">
+                      &ldquo;{t.quote}&rdquo;
+                    </p>
+                    <div className="flex items-center gap-3 pt-1">
+                      {t.photo_url ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={t.photo_url}
+                          alt={t.author}
+                          className="h-9 w-9 shrink-0 rounded-full border border-[#E3E9E1] object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF2E6] font-heading text-xs font-bold text-[#245C35]">
+                          {String(t.author || "C")[0]?.toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-[#17251B]">
+                          {t.author}
+                        </p>
+                        {t.role && (
+                          <p className="truncate text-[11px] text-[#69766B]">
+                            {t.role}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
         {Array.isArray(websiteConfig?.extra_sections) &&
           websiteConfig.extra_sections.map((sec: any, idx: number) => (

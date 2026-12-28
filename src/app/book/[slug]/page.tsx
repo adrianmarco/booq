@@ -1,6 +1,35 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PublicBookingFlow } from "@/components/booking/public-booking-flow";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createClient();
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("name, description, favicon_url, logo_url")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .eq("is_suspended", false)
+    .maybeSingle();
+
+  if (!business) {
+    return { title: "Booking Page" };
+  }
+
+  const iconUrl = business.favicon_url || business.logo_url || undefined;
+  return {
+    title: `${business.name} — Book Online`,
+    description:
+      business.description || `Schedule an appointment with ${business.name}.`,
+    ...(iconUrl ? { icons: { icon: iconUrl } } : {}),
+  };
+}
 
 export default async function PublicBookingPage({
   params,

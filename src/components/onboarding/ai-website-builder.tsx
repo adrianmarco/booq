@@ -727,16 +727,23 @@ export function AiWebsiteBuilder({
               }`}
             >
               {/* Hero Preview */}
-              <div className="p-8 text-white" style={{ backgroundColor: accentColor }}>
+              <div
+                className={`${previewDevice === "mobile" ? "p-5" : "p-8"} text-white`}
+                style={{ backgroundColor: accentColor }}
+              >
                 {website.hero?.badge && (
                   <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
                     {website.hero.badge}
                   </span>
                 )}
-                <h1 className="mt-3 font-heading text-3xl font-extrabold leading-tight">
+                <h1
+                  className={`mt-3 font-heading font-extrabold leading-tight break-words ${
+                    previewDevice === "mobile" ? "text-2xl" : "text-3xl"
+                  }`}
+                >
                   {website.hero?.headline || name}
                 </h1>
-                <p className="mt-2 max-w-2xl text-sm text-white/85">
+                <p className="mt-2 max-w-2xl text-sm text-white/85 break-words">
                   {website.hero?.subheadline || description}
                 </p>
                 <div className="mt-5 inline-flex items-center gap-2 rounded-[9px] px-5 py-2.5 text-sm font-semibold text-white" style={{ backgroundColor: primaryColor }}>
@@ -746,17 +753,21 @@ export function AiWebsiteBuilder({
 
               {/* About Preview */}
               {website.about?.body && (
-                <div className="border-b border-[#E3E9E1] p-8 space-y-3">
+                <div className={`border-b border-[#E3E9E1] ${previewDevice === "mobile" ? "p-5" : "p-8"} space-y-3`}>
                   <h2 className="font-heading text-xl font-bold text-[#17251B]">
                     {website.about.title || "About Us"}
                   </h2>
-                  <p className="text-sm leading-relaxed text-[#69766B]">{website.about.body}</p>
+                  <p className="text-sm leading-relaxed text-[#69766B] break-words">{website.about.body}</p>
                   {Array.isArray(website.about.highlights) && website.about.highlights.length > 0 && (
-                    <div className="grid gap-2 pt-2 sm:grid-cols-3">
+                    <div
+                      className={`grid gap-2.5 pt-2 ${
+                        previewDevice === "mobile" ? "grid-cols-1" : "sm:grid-cols-3"
+                      }`}
+                    >
                       {website.about.highlights.map((hl: string, i: number) => (
-                        <div key={i} className="flex items-center gap-2 rounded-lg bg-[#EAF2E6] px-3 py-2 text-xs font-semibold text-[#245C35]">
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                          <span>{hl}</span>
+                        <div key={i} className="flex items-start gap-2 rounded-lg bg-[#EAF2E6] px-3 py-2.5 text-xs font-semibold text-[#245C35] min-w-0">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span className="break-words">{hl}</span>
                         </div>
                       ))}
                     </div>
@@ -765,7 +776,7 @@ export function AiWebsiteBuilder({
               )}
 
               {/* Services Preview */}
-              <div className="border-b border-[#E3E9E1] bg-[#F7F9F6] p-8 space-y-4">
+              <div className={`border-b border-[#E3E9E1] bg-[#F7F9F6] ${previewDevice === "mobile" ? "p-5" : "p-8"} space-y-4`}>
                 <div>
                   <h2 className="font-heading text-xl font-bold text-[#17251B]">
                     {website.services_section?.title || "Services"}
@@ -774,7 +785,11 @@ export function AiWebsiteBuilder({
                     {website.services_section?.subtitle}
                   </p>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div
+                  className={`grid gap-3 ${
+                    previewDevice === "mobile" ? "grid-cols-1" : "sm:grid-cols-2"
+                  }`}
+                >
                   {services.map((s) => (
                     <div key={s.id} className="rounded-xl border border-[#E3E9E1] bg-white p-4">
                       <p className="font-heading text-sm font-bold text-[#17251B]">{s.name}</p>
@@ -789,16 +804,22 @@ export function AiWebsiteBuilder({
               {/* Extra Sections */}
               {Array.isArray(website.extra_sections) &&
                 website.extra_sections.map((sec: any, idx: number) => (
-                  <div key={idx} className="border-b border-[#E3E9E1] p-8 space-y-2">
+                  <div key={idx} className={`border-b border-[#E3E9E1] ${previewDevice === "mobile" ? "p-5" : "p-8"} space-y-2`}>
                     <h3 className="font-heading text-lg font-bold text-[#17251B]">{sec.title}</h3>
-                    <p className="text-sm text-[#69766B]">{sec.body}</p>
+                    <p className="text-sm text-[#69766B] break-words">{sec.body}</p>
                   </div>
                 ))}
 
               {/* Footer Preview */}
-              <div className="bg-[#17251B] px-8 py-5 text-xs text-white/75 flex items-center justify-between">
-                <span>{website.footer?.tagline || name}</span>
-                <a href={`/book/${slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#A9D48F] hover:underline">
+              <div
+                className={`bg-[#17251B] ${
+                  previewDevice === "mobile"
+                    ? "flex-col items-start gap-2 px-5 py-4"
+                    : "items-center justify-between px-8 py-5"
+                } flex text-xs text-white/75`}
+              >
+                <span className="break-words">{website.footer?.tagline || name}</span>
+                <a href={`/book/${slug}`} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[#A9D48F] hover:underline">
                   /book/{slug} <ExternalLink className="h-3 w-3" />
                 </a>
               </div>

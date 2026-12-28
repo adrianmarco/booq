@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
+import { ImageUploadField } from "@/components/ui/image-upload";
 import { RollingText } from "@/components/motion/motion-primitives";
 import { slugify } from "@/lib/utils";
 
@@ -16,16 +17,21 @@ export function BookingPageBuilderClient({
   business,
   settings,
   initialQuestions,
+  initialWebsite,
 }: {
   business: any;
   settings: any;
   initialQuestions: any[];
+  initialWebsite?: any | null;
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
 
   const [slug, setSlug] = useState(business.slug || "");
   const [description, setDescription] = useState(business.description || "");
+  const [logoUrl, setLogoUrl] = useState(business.logo_url || "");
+  const [faviconUrl, setFaviconUrl] = useState(business.favicon_url || "");
+  const [coverUrl, setCoverUrl] = useState(business.cover_url || "");
   const [primaryColor, setPrimaryColor] = useState(business.brand_primary_color || "#78B957");
   const [accentColor, setAccentColor] = useState(business.brand_accent_color || "#245C35");
   const [isPublished, setIsPublished] = useState<boolean>(business.is_published);
@@ -35,6 +41,13 @@ export function BookingPageBuilderClient({
   );
   const [faqs, setFaqs] = useState<Array<{ question: string; answer: string }>>(
     Array.isArray(settings?.faqs) ? settings.faqs : []
+  );
+  const [testimonials, setTestimonials] = useState<
+    Array<{ author: string; role: string; quote: string; photo_url: string }>
+  >(
+    Array.isArray(initialWebsite?.testimonials)
+      ? initialWebsite.testimonials
+      : []
   );
   const [questions, setQuestions] = useState(initialQuestions);
   const [newQuestion, setNewQuestion] = useState("");
@@ -55,6 +68,9 @@ export function BookingPageBuilderClient({
         .update({
           slug: cleanSlug,
           description: description.trim(),
+          logo_url: logoUrl || null,
+          favicon_url: faviconUrl || null,
+          cover_url: coverUrl || null,
           brand_primary_color: primaryColor,
           brand_accent_color: accentColor,
           is_published: isPublished,
@@ -64,6 +80,16 @@ export function BookingPageBuilderClient({
         toast.error(bizErr.message);
         return;
       }
+
+      await supabase.from("website_configs").upsert(
+        {
+          business_id: business.id,
+          testimonials: testimonials.filter((t) => t.author.trim() && t.quote.trim()),
+          is_published: isPublished,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "business_id" }
+      );
 
       const { error: setErr } = await supabase
         .from("business_settings")
@@ -233,6 +259,36 @@ export function BookingPageBuilderClient({
                 </div>
               </div>
 
+              <ImageUploadField
+                label="Business Logo"
+                value={logoUrl}
+                onChange={setLogoUrl}
+                businessId={business.id}
+                folder="logos"
+                maxWidthPx={512}
+                helperText="Displayed in your public website header."
+              />
+
+              <ImageUploadField
+                label="Custom Favicon"
+                value={faviconUrl}
+                onChange={setFaviconUrl}
+                businessId={business.id}
+                folder="favicons"
+                maxWidthPx={128}
+                helperText="Square PNG, SVG, or ICO shown in your visitors' browser tab."
+              />
+
+              <ImageUploadField
+                label="Hero Background / Cover Image"
+                value={coverUrl}
+                onChange={setCoverUrl}
+                businessId={business.id}
+                folder="heroes"
+                maxWidthPx={1600}
+                helperText="Optional hero banner photo behind your headline."
+              />
+
               <div>
                 <Label>Public Description</Label>
                 <Textarea
@@ -306,6 +362,100 @@ export function BookingPageBuilderClient({
                   </button>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+
+          {/* Testimonials */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Customer Testimonials</CardTitle>
+                <CardDescription>
+                  Add genuine customer quotes with optional photos
+                </CardDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setTestimonials((prev) => [
+                    ...prev,
+                    { author: "", role: "", quote: "", photo_url: "" },
+                  ])
+                }
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Testimonial
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {testimonials.length === 0 ? (
+                <p className="text-xs text-[#69766B]">
+                  No testimonials added yet. Only genuine testimonials you add will appear on your website.
+                </p>
+              ) : (
+                testimonials.map((t, idx) => (
+                  <div
+                    key={idx}
+                    className="space-y-3 rounded-[10px] border border-[#E3E9E1] bg-[#F7F9F6] p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#17251B]">
+                        Testimonial #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTestimonials((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="text-rose-600 hover:opacity-75 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Input
+                        placeholder="Customer Name"
+                        value={t.author}
+                        onChange={(e) => {
+                          const next = [...testimonials];
+                          next[idx] = { ...t, author: e.target.value };
+                          setTestimonials(next);
+                        }}
+                      />
+                      <Input
+                        placeholder="Role or Service (optional)"
+                        value={t.role}
+                        onChange={(e) => {
+                          const next = [...testimonials];
+                          next[idx] = { ...t, role: e.target.value };
+                          setTestimonials(next);
+                        }}
+                      />
+                    </div>
+                    <Textarea
+                      placeholder="Customer quote..."
+                      value={t.quote}
+                      onChange={(e) => {
+                        const next = [...testimonials];
+                        next[idx] = { ...t, quote: e.target.value };
+                        setTestimonials(next);
+                      }}
+                    />
+                    <ImageUploadField
+                      label="Customer Photo (optional)"
+                      value={t.photo_url || ""}
+                      onChange={(url) => {
+                        const next = [...testimonials];
+                        next[idx] = { ...t, photo_url: url };
+                        setTestimonials(next);
+                      }}
+                      businessId={business.id}
+                      folder="testimonials"
+                      maxWidthPx={256}
+                    />
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
 

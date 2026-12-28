@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge, Modal } from "@/components/ui/modal";
+import { ImageUploadField } from "@/components/ui/image-upload";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RollingText } from "@/components/motion/motion-primitives";
 
@@ -42,6 +43,7 @@ export function StaffClient({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [jobTitle, setJobTitle] = useState("Specialist");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [bio, setBio] = useState("");
   const [roleId, setRoleId] = useState<"staff" | "manager">("staff");
   const [acceptsBookings, setAcceptsBookings] = useState(true);
@@ -57,6 +59,7 @@ export function StaffClient({
     setEmail("");
     setPhone("");
     setJobTitle("Specialist");
+    setAvatarUrl("");
     setBio("");
     setRoleId("staff");
     setAcceptsBookings(true);
@@ -70,6 +73,7 @@ export function StaffClient({
     setEmail(st.email || "");
     setPhone(st.phone || "");
     setJobTitle(st.job_title || "Specialist");
+    setAvatarUrl(st.avatar_url || "");
     setBio(st.bio || "");
     setAcceptsBookings(st.accepts_bookings);
     const linked = staffServices
@@ -97,6 +101,7 @@ export function StaffClient({
             email: email.trim(),
             phone: phone.trim(),
             job_title: jobTitle.trim(),
+            avatar_url: avatarUrl || null,
             bio: bio.trim(),
             accepts_bookings: acceptsBookings,
           })
@@ -151,6 +156,7 @@ export function StaffClient({
             email: email.trim(),
             phone: phone.trim(),
             job_title: jobTitle.trim(),
+            avatar_url: avatarUrl || null,
             bio: bio.trim(),
             accepts_bookings: acceptsBookings,
             is_active: true,
@@ -240,9 +246,18 @@ export function StaffClient({
                 <CardContent className="p-5 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#245C35] font-heading text-base font-bold text-white">
-                        {st.full_name[0]?.toUpperCase()}
-                      </div>
+                      {st.avatar_url ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={st.avatar_url}
+                          alt={st.full_name}
+                          className="h-11 w-11 shrink-0 rounded-full border border-[#E3E9E1] object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#245C35] font-heading text-base font-bold text-white">
+                          {st.full_name[0]?.toUpperCase()}
+                        </div>
+                      )}
                       <div>
                         <h3 className="font-heading text-base font-bold text-[#17251B]">
                           {st.full_name}
@@ -384,6 +399,16 @@ export function StaffClient({
                 />
                 Available for customer bookings
               </label>
+            </div>
+            <div className="sm:col-span-2">
+              <ImageUploadField
+                label="Profile Photo (optional)"
+                value={avatarUrl}
+                onChange={setAvatarUrl}
+                businessId={businessId}
+                folder="staff"
+                maxWidthPx={512}
+              />
             </div>
             <div className="sm:col-span-2">
               <Label>Bio (shown on booking page)</Label>

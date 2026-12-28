@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge, Modal } from "@/components/ui/modal";
+import { ImageUploadField } from "@/components/ui/image-upload";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RollingText } from "@/components/motion/motion-primitives";
 import {
@@ -58,6 +59,7 @@ export function ServicesClient({
   const [durationUnit, setDurationUnit] = useState<DurationUnit>("minutes");
   const [buffer, setBuffer] = useState(0);
   const [price, setPrice] = useState("50");
+  const [imageUrl, setImageUrl] = useState("");
   const [cancellationPolicy, setCancellationPolicy] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [assignedStaffIds, setAssignedStaffIds] = useState<string[]>([]);
@@ -76,6 +78,7 @@ export function ServicesClient({
     setDurationUnit("minutes");
     setBuffer(0);
     setPrice("50");
+    setImageUrl("");
     setCancellationPolicy("");
     setIsActive(true);
     setAssignedStaffIds(staff.map((s) => s.id));
@@ -92,6 +95,7 @@ export function ServicesClient({
     setDuration(svc.duration_value || svc.duration_minutes);
     setBuffer(svc.buffer_minutes || 0);
     setPrice(String((svc.price_cents || 0) / 100));
+    setImageUrl(svc.image_url || "");
     setCancellationPolicy(svc.cancellation_policy || "");
     setIsActive(svc.is_active);
     const linked = staffServices
@@ -122,6 +126,7 @@ export function ServicesClient({
         buffer_minutes: Math.max(0, Number(buffer) || 0),
         price_cents: Math.round(Math.max(0, parseFloat(price || "0")) * 100),
         currency: business.currency,
+        image_url: imageUrl || null,
         cancellation_policy: cancellationPolicy.trim(),
         is_active: isActive,
       };
@@ -305,7 +310,17 @@ export function ServicesClient({
           {visibleServices.map((svc) => {
             const cat = categories.find((c) => c.id === svc.category_id);
             return (
-              <Card key={svc.id} className="flex flex-col justify-between">
+              <Card key={svc.id} className="flex flex-col justify-between overflow-hidden">
+                {svc.image_url && (
+                  <div className="h-36 w-full overflow-hidden border-b border-[#E3E9E1] bg-[#F7F9F6]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={svc.image_url}
+                      alt={svc.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                )}
                 <CardContent className="p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -480,6 +495,16 @@ export function ServicesClient({
                 />
                 Visible on public booking page
               </label>
+            </div>
+            <div className="sm:col-span-2">
+              <ImageUploadField
+                label="Service Photo (optional)"
+                value={imageUrl}
+                onChange={setImageUrl}
+                businessId={business.id}
+                folder="services"
+                maxWidthPx={900}
+              />
             </div>
             <div className="sm:col-span-2">
               <Label>Description</Label>

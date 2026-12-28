@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MessageCircle, X, Minus, Send, Sparkles } from "lucide-react";
 import { BooqLogo } from "@/components/brand/booq-logo";
 
@@ -46,7 +47,12 @@ export function AiReceptionistWidget({
   );
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Restore conversation across page navigation
   useEffect(() => {
@@ -127,8 +133,10 @@ export function AiReceptionistWidget({
     }
   }
 
-  return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+  if (!mounted || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div className="fixed bottom-5 right-5 z-[90] flex flex-col items-end">
       {open && (
         <div className="booq-modal-panel mb-3 flex h-[510px] w-[355px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[16px] border border-[#E3E9E1] bg-white shadow-2xl">
           {/* Header */}
@@ -264,6 +272,7 @@ export function AiReceptionistWidget({
         <MessageCircle className="h-5 w-5" />
         <span className="hidden sm:inline">Chat with us</span>
       </button>
-    </div>
+    </div>,
+    document.body
   );
 }

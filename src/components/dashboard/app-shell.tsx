@@ -220,7 +220,7 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
       )}
 
       {/* Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <nav className="booq-no-scrollbar flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
             {!collapsed && (

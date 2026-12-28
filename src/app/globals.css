@@ -51,6 +51,15 @@
   border-radius: 12px;
 }
 
+.booq-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.booq-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes booqDriftA {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);

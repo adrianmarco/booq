@@ -26,6 +26,42 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+export type DurationUnit = "minutes" | "hours" | "days" | "tbd";
+
+export function durationToMinutes(value: number, unit: DurationUnit): number {
+  const safeVal = Math.max(1, Math.round(value || 1));
+  if (unit === "tbd") return 60;
+  if (unit === "days") return Math.min(525600, safeVal * 1440);
+  if (unit === "hours") return Math.min(525600, safeVal * 60);
+  return Math.max(5, Math.min(525600, safeVal));
+}
+
+export function formatServiceDuration(svc: {
+  duration_minutes?: number;
+  duration_unit?: string | null;
+  duration_value?: number | null;
+}): string {
+  if (svc.duration_unit === "tbd") return "To be discussed";
+  if (svc.duration_unit === "days") {
+    const n = svc.duration_value || Math.max(1, Math.round((svc.duration_minutes || 1440) / 1440));
+    return `${n} ${n === 1 ? "day" : "days"}`;
+  }
+  if (svc.duration_unit === "hours") {
+    const n = svc.duration_value || Math.max(1, Math.round((svc.duration_minutes || 60) / 60));
+    return `${n} ${n === 1 ? "hour" : "hours"}`;
+  }
+  const mins = svc.duration_minutes || 60;
+  if (mins >= 1440 && mins % 1440 === 0) {
+    const d = mins / 1440;
+    return `${d} ${d === 1 ? "day" : "days"}`;
+  }
+  if (mins >= 60 && mins % 60 === 0 && !svc.duration_unit) {
+    const h = mins / 60;
+    return `${h} ${h === 1 ? "hour" : "hours"}`;
+  }
+  return `${mins} min`;
+}
+
 export type BookingStatus =
   | "pending"
   | "confirmed"

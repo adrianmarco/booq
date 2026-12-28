@@ -24,7 +24,12 @@ import { AiReceptionistWidget } from "@/components/booking/ai-receptionist-widge
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
-import { DAY_NAMES, formatCurrency, generateIcsContent } from "@/lib/utils";
+import {
+  DAY_NAMES,
+  formatCurrency,
+  formatServiceDuration,
+  generateIcsContent,
+} from "@/lib/utils";
 import type { AvailableSlot } from "@/lib/availability";
 
 interface PublicBookingFlowProps {
@@ -319,7 +324,7 @@ export function PublicBookingFlow({
                               <div className="mt-2 flex items-center gap-3 text-xs text-[#69766B]">
                                 <span className="inline-flex items-center gap-1">
                                   <Clock className="h-3.5 w-3.5 text-[#245C35]" />
-                                  {svc.duration_minutes} min
+                                  {formatServiceDuration(svc)}
                                 </span>
                                 <span className="capitalize">
                                   {String(svc.service_type).replace("_", " ")}
@@ -607,7 +612,7 @@ export function PublicBookingFlow({
                       <div className="flex justify-between">
                         <span className="text-[#69766B]">Service</span>
                         <span className="font-semibold text-[#17251B]">
-                          {selectedService.name} ({selectedService.duration_minutes} min)
+                          {selectedService.name} ({formatServiceDuration(selectedService)})
                         </span>
                       </div>
                       <div className="flex justify-between">

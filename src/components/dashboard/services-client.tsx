@@ -11,7 +11,12 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge, Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RollingText } from "@/components/motion/motion-primitives";
-import { formatCurrency } from "@/lib/utils";
+import {
+  durationToMinutes,
+  formatCurrency,
+  formatServiceDuration,
+  type DurationUnit,
+} from "@/lib/utils";
 
 interface ServicesClientProps {
   business: { id: string; currency: string };
@@ -50,6 +55,7 @@ export function ServicesClient({
   const [categoryId, setCategoryId] = useState("");
   const [serviceType, setServiceType] = useState("in_person");
   const [duration, setDuration] = useState(60);
+  const [durationUnit, setDurationUnit] = useState<DurationUnit>("minutes");
   const [buffer, setBuffer] = useState(0);
   const [price, setPrice] = useState("50");
   const [cancellationPolicy, setCancellationPolicy] = useState("");
@@ -67,6 +73,7 @@ export function ServicesClient({
     setCategoryId("");
     setServiceType("in_person");
     setDuration(60);
+    setDurationUnit("minutes");
     setBuffer(0);
     setPrice("50");
     setCancellationPolicy("");
@@ -81,7 +88,8 @@ export function ServicesClient({
     setDescription(svc.description || "");
     setCategoryId(svc.category_id || "");
     setServiceType(svc.service_type || "in_person");
-    setDuration(svc.duration_minutes);
+    setDurationUnit((svc.duration_unit as DurationUnit) || "minutes");
+    setDuration(svc.duration_value || svc.duration_minutes);
     setBuffer(svc.buffer_minutes || 0);
     setPrice(String((svc.price_cents || 0) / 100));
     setCancellationPolicy(svc.cancellation_policy || "");
@@ -108,7 +116,9 @@ export function ServicesClient({
         description: description.trim(),
         category_id: categoryId || null,
         service_type: serviceType,
-        duration_minutes: Math.max(5, Number(duration) || 30),
+        duration_minutes: durationToMinutes(duration, durationUnit),
+        duration_unit: durationUnit,
+        duration_value: durationUnit === "tbd" ? 0 : Math.max(1, Number(duration) || 1),
         buffer_minutes: Math.max(0, Number(buffer) || 0),
         price_cents: Math.round(Math.max(0, parseFloat(price || "0")) * 100),
         currency: business.currency,
@@ -330,7 +340,7 @@ export function ServicesClient({
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#17251B]">
                     <span className="inline-flex items-center gap-1 rounded-md bg-[#F0F4EE] px-2.5 py-1 font-medium">
                       <Clock className="h-3.5 w-3.5 text-[#245C35]" />
-                      {svc.duration_minutes} min
+                      {formatServiceDuration(svc)}
                     </span>
                     <span className="rounded-md bg-[#EAF2E6] px-2.5 py-1 font-bold text-[#245C35]">
                       {formatCurrency(svc.price_cents, svc.currency)}
@@ -412,14 +422,33 @@ export function ServicesClient({
               </Select>
             </div>
             <div>
-              <Label>Duration (minutes)</Label>
-              <Input
-                type="number"
-                min={5}
-                max={480}
-                value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
-              />
+              <Label>Duration</Label>
+              <div className="flex gap-2">
+                {durationUnit !== "tbd" && (
+                  <Input
+                    type="number"
+                    min={1}
+                    className="w-24"
+                    value={duration}
+                    onChange={(e) => setDuration(Number(e.target.value))}
+                  />
+                )}
+                <Select
+                  className="flex-1"
+                  value={durationUnit}
+                  onChange={(e) => {
+                    const next = e.target.value as DurationUnit;
+                    setDurationUnit(next);
+                    if (next === "hours" || next === "days") setDuration(1);
+                    else if (next === "minutes") setDuration(60);
+                  }}
+                >
+                  <option value="minutes">Minutes</option>
+                  <option value="hours">Hours</option>
+                  <option value="days">Days</option>
+                  <option value="tbd">To be discussed</option>
+                </Select>
+              </div>
             </div>
             <div>
               <Label>Buffer Time After (minutes)</Label>

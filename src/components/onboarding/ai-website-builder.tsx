@@ -26,8 +26,11 @@ import {
   BUSINESS_CATEGORIES,
   COMMON_TIMEZONES,
   DAY_NAMES,
+  durationToMinutes,
   formatCurrency,
+  formatServiceDuration,
   slugify,
+  type DurationUnit,
 } from "@/lib/utils";
 
 interface AiWebsiteBuilderProps {
@@ -73,6 +76,7 @@ export function AiWebsiteBuilder({
   const [svcName, setSvcName] = useState("");
   const [svcDesc, setSvcDesc] = useState("");
   const [svcDuration, setSvcDuration] = useState(60);
+  const [svcDurationUnit, setSvcDurationUnit] = useState<DurationUnit>("minutes");
   const [svcPrice, setSvcPrice] = useState("50");
 
   // Hours
@@ -181,7 +185,9 @@ export function AiWebsiteBuilder({
           business_id: businessId,
           name: svcName.trim(),
           description: svcDesc.trim(),
-          duration_minutes: Number(svcDuration) || 60,
+          duration_minutes: durationToMinutes(svcDuration, svcDurationUnit),
+          duration_unit: svcDurationUnit,
+          duration_value: svcDurationUnit === "tbd" ? 0 : Math.max(1, Number(svcDuration) || 1),
           price_cents: Math.round(Math.max(0, parseFloat(svcPrice || "0")) * 100),
           currency,
           is_active: true,
@@ -434,8 +440,34 @@ export function AiWebsiteBuilder({
               <Input placeholder="e.g. Consultation, Deep Tissue Massage..." value={svcName} onChange={(e) => setSvcName(e.target.value)} />
             </div>
             <div>
-              <Label>Duration (min)</Label>
-              <Input type="number" min={5} value={svcDuration} onChange={(e) => setSvcDuration(Number(e.target.value))} />
+              <Label>Duration</Label>
+              <div className="flex gap-2">
+                {svcDurationUnit !== "tbd" && (
+                  <Input
+                    type="number"
+                    min={1}
+                    className="w-24"
+                    value={svcDuration}
+                    onChange={(e) => setSvcDuration(Number(e.target.value))}
+                  />
+                )}
+                <Select
+                  className="flex-1"
+                  value={svcDurationUnit}
+                  onChange={(e) => {
+                    const nextUnit = e.target.value as DurationUnit;
+                    setSvcDurationUnit(nextUnit);
+                    if (nextUnit === "hours") setSvcDuration(1);
+                    else if (nextUnit === "days") setSvcDuration(1);
+                    else if (nextUnit === "minutes") setSvcDuration(60);
+                  }}
+                >
+                  <option value="minutes">Minutes</option>
+                  <option value="hours">Hours</option>
+                  <option value="days">Days</option>
+                  <option value="tbd">To be discussed</option>
+                </Select>
+              </div>
             </div>
             <div>
               <Label>Price ({currency})</Label>
@@ -459,7 +491,7 @@ export function AiWebsiteBuilder({
                   <div>
                     <span className="font-semibold text-[#17251B]">{s.name}</span>
                     <span className="ml-2 text-xs text-[#69766B]">
-                      {s.duration_minutes}m · {formatCurrency(s.price_cents, s.currency)}
+                      {formatServiceDuration(s)} · {formatCurrency(s.price_cents, s.currency)}
                     </span>
                   </div>
                   <button
@@ -747,7 +779,7 @@ export function AiWebsiteBuilder({
                     <div key={s.id} className="rounded-xl border border-[#E3E9E1] bg-white p-4">
                       <p className="font-heading text-sm font-bold text-[#17251B]">{s.name}</p>
                       <p className="mt-1 text-xs text-[#69766B]">
-                        {s.duration_minutes} min · {formatCurrency(s.price_cents, s.currency)}
+                        {formatServiceDuration(s)} · {formatCurrency(s.price_cents, s.currency)}
                       </p>
                     </div>
                   ))}

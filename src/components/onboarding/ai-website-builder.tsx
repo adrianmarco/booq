@@ -22,6 +22,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
+import { ImageUploadField } from "@/components/ui/image-upload";
 import {
   BUSINESS_CATEGORIES,
   COMMON_TIMEZONES,
@@ -70,6 +71,9 @@ export function AiWebsiteBuilder({
   const [currency, setCurrency] = useState(initialBusiness?.currency || "USD");
   const [primaryColor, setPrimaryColor] = useState(initialBusiness?.brand_primary_color || "#78B957");
   const [accentColor, setAccentColor] = useState(initialBusiness?.brand_accent_color || "#245C35");
+  const [logoUrl, setLogoUrl] = useState(initialBusiness?.logo_url || "");
+  const [faviconUrl, setFaviconUrl] = useState(initialBusiness?.favicon_url || "");
+  const [coverUrl, setCoverUrl] = useState(initialBusiness?.cover_url || "");
 
   // Services
   const [services, setServices] = useState<any[]>(initialServices);
@@ -78,6 +82,12 @@ export function AiWebsiteBuilder({
   const [svcDuration, setSvcDuration] = useState(60);
   const [svcDurationUnit, setSvcDurationUnit] = useState<DurationUnit>("minutes");
   const [svcPrice, setSvcPrice] = useState("50");
+  const [svcImageUrl, setSvcImageUrl] = useState("");
+
+  // Optional Testimonials
+  const [testimonials, setTestimonials] = useState<
+    Array<{ author: string; role: string; quote: string; photo_url: string }>
+  >(Array.isArray(initialWebsite?.testimonials) ? initialWebsite.testimonials : []);
 
   // Hours
   const [hours, setHours] = useState(
@@ -133,6 +143,17 @@ export function AiWebsiteBuilder({
           return;
         }
         setBusinessId(newId);
+        // Save uploaded logo, favicon, cover & brand colors right after bootstrap
+        await supabase
+          .from("businesses")
+          .update({
+            logo_url: logoUrl || null,
+            favicon_url: faviconUrl || null,
+            cover_url: coverUrl || null,
+            brand_primary_color: primaryColor,
+            brand_accent_color: accentColor,
+          })
+          .eq("id", newId);
         const { data: biz } = await supabase
           .from("businesses")
           .select("slug")
@@ -157,6 +178,9 @@ export function AiWebsiteBuilder({
             phone: phone.trim(),
             timezone,
             currency,
+            logo_url: logoUrl || null,
+            favicon_url: faviconUrl || null,
+            cover_url: coverUrl || null,
             brand_primary_color: primaryColor,
             brand_accent_color: accentColor,
           })
@@ -190,6 +214,7 @@ export function AiWebsiteBuilder({
           duration_value: svcDurationUnit === "tbd" ? 0 : Math.max(1, Number(svcDuration) || 1),
           price_cents: Math.round(Math.max(0, parseFloat(svcPrice || "0")) * 100),
           currency,
+          image_url: svcImageUrl || null,
           is_active: true,
         })
         .select("*")
@@ -201,6 +226,7 @@ export function AiWebsiteBuilder({
       setServices((prev) => [...prev, data]);
       setSvcName("");
       setSvcDesc("");
+      setSvcImageUrl("");
       toast.success(`Added "${data.name}"`);
     } finally {
       setSaving(false);
@@ -240,7 +266,22 @@ export function AiWebsiteBuilder({
         toast.error(data.error || "Failed to generate website with Gemini.");
         return;
       }
-      setWebsite(data.website);
+
+      // Persist any genuine testimonials added during setup
+      const cleanTestimonials = testimonials.filter(
+        (t) => t.author.trim() && t.quote.trim()
+      );
+      if (cleanTestimonials.length > 0) {
+        await supabase
+          .from("website_configs")
+          .update({ testimonials: cleanTestimonials })
+          .eq("business_id", businessId);
+      }
+
+      setWebsite({
+        ...data.website,
+        testimonials: cleanTestimonials,
+      });
       setStep(5);
       toast.success("Website & AI Receptionist generated!");
     } finally {
@@ -411,6 +452,34 @@ export function AiWebsiteBuilder({
                 <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
               </div>
             </div>
+            <div className="sm:col-span-2 grid gap-4 pt-2 border-t border-[#E3E9E1] sm:grid-cols-2">
+              <ImageUploadField
+                label="Business Logo (optional)"
+                value={logoUrl}
+                onChange={setLogoUrl}
+                businessId={businessId || "draft"}
+                folder="logos"
+                maxWidthPx={512}
+              />
+              <ImageUploadField
+                label="Custom Favicon (optional)"
+                value={faviconUrl}
+                onChange={setFaviconUrl}
+                businessId={businessId || "draft"}
+                folder="favicons"
+                maxWidthPx={128}
+              />
+              <div className="sm:col-span-2">
+                <ImageUploadField
+                  label="Hero Cover / Banner Image (optional)"
+                  value={coverUrl}
+                  onChange={setCoverUrl}
+                  businessId={businessId || "draft"}
+                  folder="heroes"
+                  maxWidthPx={1600}
+                />
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end border-t border-[#E3E9E1] pt-4">
@@ -476,6 +545,16 @@ export function AiWebsiteBuilder({
             <div className="sm:col-span-2">
               <Label>Short Description</Label>
               <Input placeholder="What's included?" value={svcDesc} onChange={(e) => setSvcDesc(e.target.value)} />
+            </div>
+            <div className="sm:col-span-2">
+              <ImageUploadField
+                label="Service Photo (optional)"
+                value={svcImageUrl}
+                onChange={setSvcImageUrl}
+                businessId={businessId || "draft"}
+                folder="services"
+                maxWidthPx={900}
+              />
             </div>
             <div>
               <Button type="submit" variant="forest" size="sm" disabled={saving}>
@@ -617,6 +696,92 @@ export function AiWebsiteBuilder({
                 onChange={(e) => setExtraNotes(e.target.value)}
               />
             </div>
+
+            <div className="sm:col-span-2 space-y-3 border-t border-[#E3E9E1] pt-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="mb-0">Genuine Client Testimonials (optional)</Label>
+                  <p className="text-xs text-[#69766B]">
+                    Add real quotes and optional photos to feature on your landing page.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setTestimonials((prev) => [
+                      ...prev,
+                      { author: "", role: "", quote: "", photo_url: "" },
+                    ])
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Testimonial
+                </Button>
+              </div>
+              {testimonials.map((t, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-2.5 rounded-[10px] border border-[#E3E9E1] bg-[#F7F9F6] p-3.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#17251B]">
+                      Testimonial #{idx + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTestimonials((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="text-rose-600 hover:opacity-75 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Input
+                      placeholder="Client Name"
+                      value={t.author}
+                      onChange={(e) => {
+                        const next = [...testimonials];
+                        next[idx] = { ...t, author: e.target.value };
+                        setTestimonials(next);
+                      }}
+                    />
+                    <Input
+                      placeholder="Role / Service (optional)"
+                      value={t.role}
+                      onChange={(e) => {
+                        const next = [...testimonials];
+                        next[idx] = { ...t, role: e.target.value };
+                        setTestimonials(next);
+                      }}
+                    />
+                  </div>
+                  <Textarea
+                    placeholder="Client quote..."
+                    value={t.quote}
+                    onChange={(e) => {
+                      const next = [...testimonials];
+                      next[idx] = { ...t, quote: e.target.value };
+                      setTestimonials(next);
+                    }}
+                  />
+                  <ImageUploadField
+                    label="Client Photo (optional)"
+                    value={t.photo_url}
+                    onChange={(url) => {
+                      const next = [...testimonials];
+                      next[idx] = { ...t, photo_url: url };
+                      setTestimonials(next);
+                    }}
+                    businessId={businessId || "draft"}
+                    folder="testimonials"
+                    maxWidthPx={256}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="flex justify-between border-t border-[#E3E9E1] pt-4">
@@ -728,26 +893,47 @@ export function AiWebsiteBuilder({
             >
               {/* Hero Preview */}
               <div
-                className={`${previewDevice === "mobile" ? "p-5" : "p-8"} text-white`}
+                className={`relative overflow-hidden ${previewDevice === "mobile" ? "p-5" : "p-8"} text-white`}
                 style={{ backgroundColor: accentColor }}
               >
-                {website.hero?.badge && (
-                  <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-                    {website.hero.badge}
-                  </span>
+                {coverUrl && (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={coverUrl}
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
+                  </>
                 )}
-                <h1
-                  className={`mt-3 font-heading font-extrabold leading-tight break-words ${
-                    previewDevice === "mobile" ? "text-2xl" : "text-3xl"
-                  }`}
-                >
-                  {website.hero?.headline || name}
-                </h1>
-                <p className="mt-2 max-w-2xl text-sm text-white/85 break-words">
-                  {website.hero?.subheadline || description}
-                </p>
-                <div className="mt-5 inline-flex items-center gap-2 rounded-[9px] px-5 py-2.5 text-sm font-semibold text-white" style={{ backgroundColor: primaryColor }}>
-                  {website.hero?.cta_label || "Book an Appointment"}
+                <div className="relative z-10">
+                  {logoUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={logoUrl}
+                      alt={name}
+                      className="mb-3 h-12 w-12 rounded-[10px] border border-white/25 bg-white object-cover p-1"
+                    />
+                  )}
+                  {website.hero?.badge && (
+                    <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+                      {website.hero.badge}
+                    </span>
+                  )}
+                  <h1
+                    className={`mt-3 font-heading font-extrabold leading-tight break-words ${
+                      previewDevice === "mobile" ? "text-2xl" : "text-3xl"
+                    }`}
+                  >
+                    {website.hero?.headline || name}
+                  </h1>
+                  <p className="mt-2 max-w-2xl text-sm text-white/85 break-words">
+                    {website.hero?.subheadline || description}
+                  </p>
+                  <div className="mt-5 inline-flex items-center gap-2 rounded-[9px] px-5 py-2.5 text-sm font-semibold text-white" style={{ backgroundColor: primaryColor }}>
+                    {website.hero?.cta_label || "Book an Appointment"}
+                  </div>
                 </div>
               </div>
 
@@ -791,11 +977,21 @@ export function AiWebsiteBuilder({
                   }`}
                 >
                   {services.map((s) => (
-                    <div key={s.id} className="rounded-xl border border-[#E3E9E1] bg-white p-4">
-                      <p className="font-heading text-sm font-bold text-[#17251B]">{s.name}</p>
-                      <p className="mt-1 text-xs text-[#69766B]">
-                        {formatServiceDuration(s)} · {formatCurrency(s.price_cents, s.currency)}
-                      </p>
+                    <div key={s.id} className="overflow-hidden rounded-xl border border-[#E3E9E1] bg-white">
+                      {s.image_url && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={s.image_url}
+                          alt={s.name}
+                          className="h-28 w-full border-b border-[#E3E9E1] object-cover"
+                        />
+                      )}
+                      <div className="p-4">
+                        <p className="font-heading text-sm font-bold text-[#17251B]">{s.name}</p>
+                        <p className="mt-1 text-xs text-[#69766B]">
+                          {formatServiceDuration(s)} · {formatCurrency(s.price_cents, s.currency)}
+                        </p>
+                      </div>
                     </div>
                   ))}
                 </div>

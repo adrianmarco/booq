@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 
@@ -53,7 +54,7 @@ export function Modal({
     }
   }, [open, rendered]);
 
-  if (!rendered) return null;
+  if (!rendered || typeof document === "undefined") return null;
 
   const widthClass =
     maxWidth === "sm"
@@ -64,17 +65,17 @@ export function Modal({
       ? "max-w-4xl"
       : "max-w-lg";
 
-  return (
+  return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center bg-[#17251B]/40 p-4 backdrop-blur-[1px]",
+        "fixed inset-0 z-[100] flex items-center justify-center bg-[#17251B]/55 p-4 backdrop-blur-sm",
         closing ? "booq-modal-backdrop-exit" : "booq-modal-backdrop"
       )}
       onClick={onClose}
     >
       <div
         className={cn(
-          "relative max-h-[90vh] w-full overflow-y-auto rounded-[14px] border border-[#E3E9E1] bg-white p-6 shadow-xl",
+          "relative max-h-[90vh] w-full overflow-y-auto rounded-[14px] border border-[#E3E9E1] bg-white p-6 shadow-2xl",
           closing ? "booq-modal-panel-exit" : "booq-modal-panel",
           widthClass
         )}
@@ -100,6 +101,7 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,0 +1,75 @@
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { PublicBookingFlow } from "@/components/booking/public-booking-flow";
+
+export default async function PublicBookingPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const supabase = await createClient();
+
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .eq("is_suspended", false)
+    .maybeSingle();
+
+  if (!business) {
+    notFound();
+  }
+
+  const [settingsRes, servicesRes, categoriesRes, staffRes, hoursRes, questionsRes] =
+    await Promise.all([
+      supabase
+        .from("business_settings")
+        .select("*")
+        .eq("business_id", business.id)
+        .maybeSingle(),
+      supabase
+        .from("services")
+        .select("*")
+        .eq("business_id", business.id)
+        .eq("is_active", true)
+        .order("sort_order")
+        .order("name"),
+      supabase
+        .from("service_categories")
+        .select("*")
+        .eq("business_id", business.id)
+        .order("sort_order"),
+      supabase
+        .from("staff_profiles")
+        .select("id, full_name, job_title, bio, avatar_url")
+        .eq("business_id", business.id)
+        .eq("is_active", true)
+        .eq("accepts_bookings", true)
+        .order("created_at"),
+      supabase
+        .from("business_hours")
+        .select("*")
+        .eq("business_id", business.id)
+        .order("day_of_week"),
+      supabase
+        .from("booking_questions")
+        .select("*")
+        .eq("business_id", business.id)
+        .eq("is_active", true)
+        .order("sort_order"),
+    ]);
+
+  return (
+    <PublicBookingFlow
+      business={business}
+      settings={settingsRes.data}
+      services={servicesRes.data || []}
+      categories={categoriesRes.data || []}
+      staff={staffRes.data || []}
+      hours={hoursRes.data || []}
+      questions={questionsRes.data || []}
+    />
+  );
+}

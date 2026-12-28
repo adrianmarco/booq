@@ -1,16 +1,73 @@
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const CANDIDATE_MODELS = [
+
+const PREFERRED_MODELS = [
   "gemini-3.5-flash-lite",
+  "gemini-3.0-flash",
   "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
+  "gemini-2.0-flash",
 ];
+
+async function resolveAvailableModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `${GEMINI_BASE}/models?key=${encodeURIComponent(apiKey.trim())}`
+    );
+    if (!res.ok) return PREFERRED_MODELS;
+    const data = await res.json();
+    const models: string[] = (data?.models || [])
+      .filter(
+        (m: any) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent")
+      )
+      .map((m: any) => String(m.name || "").replace(/^models\//, ""))
+      .filter((name: string) => name.startsWith("gemini-"));
+
+    if (models.length === 0) return PREFERRED_MODELS;
+
+    // Sort preferred models first, then any other flash/pro models (excluding deprecated 2.5-flash)
+    const prioritized = [
+      ...PREFERRED_MODELS.filter((p) => models.includes(p)),
+      ...models.filter(
+        (m) =>
+          !PREFERRED_MODELS.includes(m) &&
+          m !== "gemini-2.5-flash" &&
+          (m.includes("flash") || m.includes("pro"))
+      ),
+    ];
+
+    return prioritized.length > 0 ? prioritized.slice(0, 5) : models.slice(0, 5);
+  } catch {
+    return PREFERRED_MODELS;
+  }
+}
+
+function extractJsonFromText(raw: string): any {
+  const cleaned = raw
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const firstBrace = cleaned.indexOf("{");
+    const lastBrace = cleaned.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+    throw new Error("Could not parse JSON from Gemini output");
+  }
+}
 
 export async function testGeminiApiKey(
   apiKey: string
 ): Promise<{ ok: boolean; model?: string; error?: string }> {
-  let lastError = "Unable to reach Gemini API";
+  const candidates = await resolveAvailableModels(apiKey);
+  let firstError = "Unable to reach Gemini API";
 
-  for (const model of CANDIDATE_MODELS) {
+  for (const model of candidates) {
     try {
       const res = await fetch(
         `${GEMINI_BASE}/models/${model}:generateContent?key=${encodeURIComponent(apiKey.trim())}`,
@@ -18,8 +75,8 @@ export async function testGeminiApiKey(
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: "Reply with the single word: OK" }] }],
-            generationConfig: { maxOutputTokens: 8, temperature: 0 },
+            contents: [{ parts: [{ text: "Reply with OK" }] }],
+            generationConfig: { maxOutputTokens: 16, temperature: 0 },
           }),
         }
       );
@@ -31,9 +88,8 @@ export async function testGeminiApiKey(
       const errData = await res.json().catch(() => ({}));
       const msg =
         errData?.error?.message || `Gemini API returned HTTP ${res.status}`;
-      lastError = msg;
+      if (firstError === "Unable to reach Gemini API") firstError = msg;
 
-      // If key itself is invalid (400/401/403 API key invalid), stop immediately
       if (
         res.status === 401 ||
         res.status === 403 ||
@@ -42,11 +98,13 @@ export async function testGeminiApiKey(
         return { ok: false, error: msg };
       }
     } catch (err: any) {
-      lastError = err?.message || "Unable to reach Gemini API";
+      if (firstError === "Unable to reach Gemini API") {
+        firstError = err?.message || "Unable to reach Gemini API";
+      }
     }
   }
 
-  return { ok: false, error: lastError };
+  return { ok: false, error: firstError };
 }
 
 export async function generateGeminiJson<T = any>(params: {
@@ -55,23 +113,22 @@ export async function generateGeminiJson<T = any>(params: {
   userPrompt: string;
   temperature?: number;
 }): Promise<{ ok: true; data: T; model: string } | { ok: false; error: string }> {
-  let lastError = "Failed to generate content with Gemini";
+  const candidates = await resolveAvailableModels(params.apiKey);
+  let firstError = "Failed to generate content with Gemini";
 
-  for (const model of CANDIDATE_MODELS) {
+  for (const model of candidates) {
     try {
+      const combinedPrompt = `${params.systemPrompt}\n\nIMPORTANT: Return ONLY valid raw JSON with no markdown fences and no commentary.\n\nINPUT:\n${params.userPrompt}`;
+
       const res = await fetch(
         `${GEMINI_BASE}/models/${model}:generateContent?key=${encodeURIComponent(params.apiKey.trim())}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: params.systemPrompt }],
-            },
-            contents: [{ parts: [{ text: params.userPrompt }] }],
+            contents: [{ parts: [{ text: combinedPrompt }] }],
             generationConfig: {
               temperature: params.temperature ?? 0.4,
-              responseMimeType: "application/json",
             },
           }),
         }
@@ -81,7 +138,9 @@ export async function generateGeminiJson<T = any>(params: {
         const errData = await res.json().catch(() => ({}));
         const msg =
           errData?.error?.message || `Gemini request failed (${res.status})`;
-        lastError = msg;
+        if (firstError === "Failed to generate content with Gemini") {
+          firstError = `[${model}] ${msg}`;
+        }
         if (
           res.status === 401 ||
           res.status === 403 ||
@@ -95,22 +154,17 @@ export async function generateGeminiJson<T = any>(params: {
       const json = await res.json();
       const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!rawText) {
-        lastError = "Gemini returned an empty response.";
         continue;
       }
 
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/^```\s*/i, "")
-        .replace(/\s*```$/i, "")
-        .trim();
-
-      const parsed = JSON.parse(cleaned) as T;
+      const parsed = extractJsonFromText(rawText) as T;
       return { ok: true, data: parsed, model };
     } catch (err: any) {
-      lastError = err?.message || "Failed to parse Gemini response";
+      if (firstError === "Failed to generate content with Gemini") {
+        firstError = err?.message || "Failed to parse Gemini response";
+      }
     }
   }
 
-  return { ok: false, error: lastError };
+  return { ok: false, error: firstError };
 }

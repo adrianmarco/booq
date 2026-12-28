@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BookOpen, CalendarCheck2, ShieldCheck, Users } from "lucide-react";
+import { RollingText } from "@/components/motion/motion-primitives";
 
 const GUIDES = [
   {
@@ -31,9 +32,12 @@ export default function DashboardHelpPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Help Center
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Help Center"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Guides for operating your booq workspace smoothly.
           </p>

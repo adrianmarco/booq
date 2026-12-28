@@ -15,7 +15,7 @@ export function EmptyState({
   showMascot = true,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[#D4E6CA] bg-[#F7F9F6]/80 px-6 py-12 text-center">
+    <div className="booq-stagger-item flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[#D4E6CA] bg-[#F7F9F6]/80 px-6 py-12 text-center">
       {showMascot && (
         <div className="mb-4 rounded-2xl bg-[#EAF2E6] p-3">
           <Image

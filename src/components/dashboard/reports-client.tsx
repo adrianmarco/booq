@@ -3,6 +3,8 @@
 import { Download, Printer } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { RollingText } from "@/components/motion/motion-primitives";
 import { downloadCsv, formatCurrency } from "@/lib/utils";
 
 export function ReportsClient({
@@ -43,9 +45,12 @@ export function ReportsClient({
     <div className="space-y-6">
       <div className="no-print flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Reports
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Reports"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Printable executive summary and downloadable CSV datasets.
           </p>
@@ -69,28 +74,28 @@ export function ReportsClient({
         </CardHeader>
         <CardContent className="space-y-6 pt-6">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-lg bg-[#F7F9F6] p-4">
+            <div className="booq-stagger-item rounded-lg bg-[#F7F9F6] p-4" style={{ animationDelay: "0ms" }}>
               <p className="text-xs text-[#69766B]">Total Bookings</p>
-              <p className="mt-1 font-heading text-xl font-extrabold text-[#17251B]">
-                {bookings.length}
+              <p className="mt-1 font-heading text-xl font-extrabold text-[#17251B] tabular-nums">
+                <RollingNumber value={bookings.length} />
               </p>
             </div>
-            <div className="rounded-lg bg-[#F7F9F6] p-4">
+            <div className="booq-stagger-item rounded-lg bg-[#F7F9F6] p-4" style={{ animationDelay: "45ms" }}>
               <p className="text-xs text-[#69766B]">Completed</p>
-              <p className="mt-1 font-heading text-xl font-extrabold text-[#17251B]">
-                {completedCount}
+              <p className="mt-1 font-heading text-xl font-extrabold text-[#17251B] tabular-nums">
+                <RollingNumber value={completedCount} />
               </p>
             </div>
-            <div className="rounded-lg bg-[#EAF2E6] p-4">
+            <div className="booq-stagger-item rounded-lg bg-[#EAF2E6] p-4" style={{ animationDelay: "90ms" }}>
               <p className="text-xs text-[#245C35]">Gross Booked</p>
-              <p className="mt-1 font-heading text-xl font-extrabold text-[#245C35]">
-                {formatCurrency(totalRevenue, business.currency)}
+              <p className="mt-1 font-heading text-xl font-extrabold text-[#245C35] tabular-nums">
+                <RollingNumber value={totalRevenue} format="currency" currency={business.currency} />
               </p>
             </div>
-            <div className="rounded-lg bg-[#EAF2E6] p-4">
+            <div className="booq-stagger-item rounded-lg bg-[#EAF2E6] p-4" style={{ animationDelay: "135ms" }}>
               <p className="text-xs text-[#245C35]">Payments Collected</p>
-              <p className="mt-1 font-heading text-xl font-extrabold text-[#245C35]">
-                {formatCurrency(totalCollected, business.currency)}
+              <p className="mt-1 font-heading text-xl font-extrabold text-[#245C35] tabular-nums">
+                <RollingNumber value={totalCollected} format="currency" currency={business.currency} />
               </p>
             </div>
           </div>

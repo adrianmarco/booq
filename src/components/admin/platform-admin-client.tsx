@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
+import { RollingNumber } from "@/components/ui/rolling-number";
 import { formatCurrency } from "@/lib/utils";
 
 export function PlatformAdminClient({
@@ -115,27 +116,27 @@ export function PlatformAdminClient({
 
       <main className="mx-auto max-w-7xl space-y-6 p-6">
         <div className="grid gap-4 sm:grid-cols-3">
-          <Card>
+          <Card className="booq-stagger-item" style={{ animationDelay: "0ms" }}>
             <CardContent className="p-5">
               <p className="text-xs font-semibold uppercase text-[#69766B]">Registered Businesses</p>
-              <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B]">
-                {businesses.length}
+              <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B] tabular-nums">
+                <RollingNumber value={businesses.length} />
               </p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="booq-stagger-item" style={{ animationDelay: "50ms" }}>
             <CardContent className="p-5">
               <p className="text-xs font-semibold uppercase text-[#69766B]">Platform Booking Volume</p>
-              <p className="mt-1 font-heading text-2xl font-extrabold text-[#245C35]">
-                {totalBookings}
+              <p className="mt-1 font-heading text-2xl font-extrabold text-[#245C35] tabular-nums">
+                <RollingNumber value={totalBookings} />
               </p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="booq-stagger-item" style={{ animationDelay: "100ms" }}>
             <CardContent className="p-5">
               <p className="text-xs font-semibold uppercase text-[#69766B]">Open Support Tickets</p>
-              <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B]">
-                {tickets.filter((t) => t.status === "open").length}
+              <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B] tabular-nums">
+                <RollingNumber value={tickets.filter((t) => t.status === "open").length} />
               </p>
             </CardContent>
           </Card>

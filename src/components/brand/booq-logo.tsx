@@ -15,7 +15,7 @@ export function BooqLogo({
   size = "md",
 }: BooqLogoProps) {
   if (variant === "full") {
-    const dim = size === "sm" ? 96 : size === "lg" ? 168 : 132;
+    const dim = size === "sm" ? 88 : size === "lg" ? 156 : 120;
     return (
       <div className={cn("inline-flex flex-col items-center", className)}>
         <Image
@@ -23,7 +23,8 @@ export function BooqLogo({
           alt="booq — All in One Booking System"
           width={dim}
           height={dim}
-          className="h-auto w-auto object-contain"
+          style={{ width: dim, height: "auto" }}
+          className="object-contain mix-blend-multiply"
           priority
         />
       </div>

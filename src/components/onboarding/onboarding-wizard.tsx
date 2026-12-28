@@ -22,6 +22,7 @@ import { createClient } from "@/lib/supabase/client";
 import { BooqLogo } from "@/components/brand/booq-logo";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { RollingText } from "@/components/motion/motion-primitives";
 import {
   BUSINESS_CATEGORIES,
   COMMON_TIMEZONES,
@@ -360,9 +361,14 @@ export function OnboardingWizard({
       <div className="mx-auto max-w-3xl">
         <div className="mb-8 flex flex-col items-center text-center">
           <BooqLogo variant="compact" size="md" />
-          <h1 className="mt-4 font-heading text-2xl font-extrabold text-[#17251B]">
-            Set up your business workspace
-          </h1>
+          <div className="mt-4">
+            <RollingText
+              as="h1"
+              tier="heading"
+              text="Set up your business workspace"
+              className="font-heading text-2xl font-extrabold text-[#17251B]"
+            />
+          </div>
           <p className="mt-1 text-sm text-[#69766B]">
             Your progress saves automatically at every step.
           </p>

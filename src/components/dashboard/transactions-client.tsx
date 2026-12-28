@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { RollingText } from "@/components/motion/motion-primitives";
 import { downloadCsv, formatCurrency } from "@/lib/utils";
 
 export function TransactionsClient({
@@ -60,9 +62,12 @@ export function TransactionsClient({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Transactions &amp; Payments
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Transactions & Payments"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Track recorded payments, outstanding booking balances, and refunds.
           </p>
@@ -73,14 +78,14 @@ export function TransactionsClient({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
+        <Card className="booq-stagger-item" style={{ animationDelay: "0ms" }}>
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-semibold uppercase text-[#69766B]">
                 Collected Payments
               </p>
-              <p className="mt-1 font-heading text-2xl font-extrabold text-[#245C35]">
-                {formatCurrency(stats.collected, business.currency)}
+              <p className="mt-1 font-heading text-2xl font-extrabold text-[#245C35] tabular-nums">
+                <RollingNumber value={stats.collected} format="currency" currency={business.currency} />
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EAF2E6] text-[#245C35]">
@@ -88,14 +93,14 @@ export function TransactionsClient({
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="booq-stagger-item" style={{ animationDelay: "50ms" }}>
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-semibold uppercase text-[#69766B]">
                 Outstanding Balance
               </p>
-              <p className="mt-1 font-heading text-2xl font-extrabold text-amber-700">
-                {formatCurrency(stats.outstanding, business.currency)}
+              <p className="mt-1 font-heading text-2xl font-extrabold text-amber-700 tabular-nums">
+                <RollingNumber value={stats.outstanding} format="currency" currency={business.currency} />
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
@@ -103,14 +108,14 @@ export function TransactionsClient({
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="booq-stagger-item" style={{ animationDelay: "100ms" }}>
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-semibold uppercase text-[#69766B]">
                 Refunds Issued
               </p>
-              <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B]">
-                {formatCurrency(stats.refunded, business.currency)}
+              <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B] tabular-nums">
+                <RollingNumber value={stats.refunded} format="currency" currency={business.currency} />
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-50 text-purple-700">

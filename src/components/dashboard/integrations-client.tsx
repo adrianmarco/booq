@@ -3,6 +3,7 @@
 import { Calendar, Video, Mail, CreditCard, AlertCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/modal";
+import { RollingText } from "@/components/motion/motion-primitives";
 
 const PROVIDERS = [
   {
@@ -50,9 +51,12 @@ export function IntegrationsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-          Integrations
-        </h1>
+        <RollingText
+          as="h1"
+          tier="heading"
+          text="Integrations"
+          className="font-heading text-2xl font-extrabold text-[#17251B]"
+        />
         <p className="text-sm text-[#69766B]">
           Connect calendars, video conferencing, email delivery, and payment gateways. Integrations remain Disconnected until server credentials and OAuth authorization are verified.
         </p>

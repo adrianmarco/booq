@@ -34,6 +34,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { ActiveBusinessContext } from "@/lib/tenant";
 import { BooqLogo } from "@/components/brand/booq-logo";
+import { RollingText } from "@/components/motion/motion-primitives";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -236,16 +237,22 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
                       onClick={() => setMobileOpen(false)}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        "flex items-center gap-3 rounded-[9px] px-2.5 py-2 text-sm font-medium transition-all duration-150",
+                        "group relative flex items-center gap-3 rounded-[9px] px-2.5 py-2 text-sm font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
                         isActive
                           ? "bg-white/15 text-white shadow-xs"
                           : "text-white/80 hover:bg-white/10 hover:text-white",
                         collapsed && "justify-center px-2"
                       )}
                     >
+                      <span
+                        className={cn(
+                          "absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#A9D48F] transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                          isActive ? "opacity-100 scale-y-100" : "opacity-0 scale-y-50"
+                        )}
+                      />
                       <Icon
                         className={cn(
-                          "h-4 w-4 shrink-0",
+                          "h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-105",
                           isActive ? "text-[#A9D48F]" : "text-white/75"
                         )}
                       />
@@ -298,7 +305,7 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
       {/* Desktop Fixed Sidebar */}
       <aside
         className={cn(
-          "no-print fixed inset-y-0 left-0 z-30 hidden shrink-0 transition-all duration-200 lg:block",
+          "no-print fixed inset-y-0 left-0 z-30 hidden shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block",
           collapsed ? "w-[74px]" : "w-[252px]"
         )}
       >
@@ -323,7 +330,7 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
       {/* Main Workspace */}
       <div
         className={cn(
-          "flex flex-1 flex-col transition-all duration-200",
+          "flex flex-1 flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           collapsed ? "lg:pl-[74px]" : "lg:pl-[252px]"
         )}
       >
@@ -339,9 +346,12 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <p className="truncate font-heading text-sm font-bold text-[#17251B] sm:text-base">
-                Welcome back, {ctx.profile.full_name.split(" ")[0] || "there"}
-              </p>
+              <RollingText
+                as="p"
+                tier="small"
+                text={`Welcome back, ${ctx.profile.full_name.split(" ")[0] || "there"}`}
+                className="truncate font-heading text-sm font-bold text-[#17251B] sm:text-base"
+              />
               <p className="hidden truncate text-xs text-[#69766B] sm:block">
                 {ctx.activeBusiness.name} · {todayFormatted}
               </p>
@@ -377,7 +387,7 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-[12px] border border-[#E3E9E1] bg-white p-3 shadow-lg z-40">
+                <div className="booq-dropdown-in absolute right-0 mt-2 w-80 rounded-[12px] border border-[#E3E9E1] bg-white p-3 shadow-lg z-40">
                   <div className="mb-2 flex items-center justify-between border-b border-[#E3E9E1] pb-2">
                     <span className="font-heading text-xs font-bold text-[#17251B]">
                       Notifications

@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
+import { RollingText } from "@/components/motion/motion-primitives";
 import { BUSINESS_CATEGORIES, COMMON_TIMEZONES, formatCurrency } from "@/lib/utils";
 
 export function SettingsClient({
@@ -164,9 +165,12 @@ export function SettingsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-          Settings
-        </h1>
+        <RollingText
+          as="h1"
+          tier="heading"
+          text="Settings"
+          className="font-heading text-2xl font-extrabold text-[#17251B]"
+        />
         <p className="text-sm text-[#69766B]">
           Manage your business profile, booking policies, personal account, and subscription tier.
         </p>

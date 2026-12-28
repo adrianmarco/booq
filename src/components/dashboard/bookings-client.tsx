@@ -23,6 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge, Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RollingText } from "@/components/motion/motion-primitives";
 import {
   BOOKING_STATUS_META,
   PAYMENT_STATUS_META,
@@ -426,9 +427,12 @@ export function BookingsClient({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Bookings
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Bookings"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Search, filter, manage statuses, record payments, and review full booking histories.
           </p>

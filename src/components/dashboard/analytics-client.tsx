@@ -13,6 +13,8 @@ import {
 import { Download } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { RollingText } from "@/components/motion/motion-primitives";
 import { downloadCsv, formatCurrency } from "@/lib/utils";
 
 export function AnalyticsClient({
@@ -94,9 +96,12 @@ export function AnalyticsClient({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Analytics
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Analytics"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Real-time booking, revenue, customer, and operational performance.
           </p>
@@ -141,44 +146,44 @@ export function AnalyticsClient({
 
       {/* 4 Analytics Pillars */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
+        <Card className="booq-stagger-item" style={{ animationDelay: "0ms" }}>
           <CardContent className="p-5">
             <p className="text-xs font-semibold uppercase text-[#69766B]">Gross Booked Revenue</p>
-            <p className="mt-1 font-heading text-2xl font-extrabold text-[#245C35]">
-              {formatCurrency(summary.grossCents, business.currency)}
+            <p className="mt-1 font-heading text-2xl font-extrabold text-[#245C35] tabular-nums">
+              <RollingNumber value={summary.grossCents} format="currency" currency={business.currency} />
             </p>
             <p className="mt-1 text-xs text-[#69766B]">
               Collected: {formatCurrency(summary.collectedCents, business.currency)}
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="booq-stagger-item" style={{ animationDelay: "45ms" }}>
           <CardContent className="p-5">
             <p className="text-xs font-semibold uppercase text-[#69766B]">Completion Rate</p>
-            <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B]">
-              {summary.completionRate}%
+            <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B] tabular-nums">
+              <RollingNumber value={summary.completionRate} format="percent" />
             </p>
             <p className="mt-1 text-xs text-[#69766B]">
               {summary.completed} completed / {summary.total} total
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="booq-stagger-item" style={{ animationDelay: "90ms" }}>
           <CardContent className="p-5">
             <p className="text-xs font-semibold uppercase text-[#69766B]">Cancellations &amp; No Shows</p>
-            <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B]">
-              {summary.cancelled} / {summary.noShows}
+            <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B] tabular-nums">
+              <RollingNumber value={summary.cancelled} /> / <RollingNumber value={summary.noShows} />
             </p>
             <p className="mt-1 text-xs text-[#69766B]">
               Cancellation rate: {summary.cancellationRate}%
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="booq-stagger-item" style={{ animationDelay: "135ms" }}>
           <CardContent className="p-5">
             <p className="text-xs font-semibold uppercase text-[#69766B]">Customer Retention</p>
-            <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B]">
-              {summary.returningCustomers} / {summary.totalCustomers}
+            <p className="mt-1 font-heading text-2xl font-extrabold text-[#17251B] tabular-nums">
+              <RollingNumber value={summary.returningCustomers} /> / <RollingNumber value={summary.totalCustomers} />
             </p>
             <p className="mt-1 text-xs text-[#69766B]">
               Avg spend: {formatCurrency(summary.avgSpend, business.currency)}

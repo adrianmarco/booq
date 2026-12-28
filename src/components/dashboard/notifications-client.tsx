@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
+import { RollingText } from "@/components/motion/motion-primitives";
 
 export function NotificationsClient({
   businessId,
@@ -114,9 +115,12 @@ export function NotificationsClient({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Notifications &amp; Automations
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Notifications & Automations"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Configure reminder schedules, customize email templates, and monitor delivery logs.
           </p>

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
+import { RollingText } from "@/components/motion/motion-primitives";
 import { BOOKING_STATUS_META, type BookingStatus } from "@/lib/utils";
 
 interface CalendarClientProps {
@@ -68,9 +69,12 @@ export function CalendarClient({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Calendar
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Calendar"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Business-wide and staff-specific appointment schedules.
           </p>

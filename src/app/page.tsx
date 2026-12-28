@@ -19,6 +19,11 @@ import { createClient } from "@/lib/supabase/server";
 import { MarketingLayout } from "@/components/marketing/marketing-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  RollingText,
+  ScrollReveal,
+  FaqAccordion,
+} from "@/components/motion/motion-primitives";
 import { formatCurrency } from "@/lib/utils";
 
 const FEATURES = [
@@ -96,33 +101,51 @@ export default async function HomePage() {
       <section className="border-b border-[#E3E9E1] bg-white">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
           <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#A9D48F] bg-[#EAF2E6] px-4 py-1.5 text-xs font-bold text-[#245C35]">
-              One platform. Every booking. Everything organized.
-            </span>
-            <h1 className="mt-6 font-heading text-4xl font-extrabold tracking-tight text-[#17251B] sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
-              Every booking. One beautiful workspace.
-            </h1>
-            <p className="mt-5 text-base leading-relaxed text-[#69766B] sm:text-lg">
-              Manage appointments, customers, schedules, and business operations
-              without the hassle. Everything your business needs to stay
-              organized, all in one place.
-            </p>
+            <ScrollReveal immediate delayMs={110} durationMs={480}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#A9D48F] bg-[#EAF2E6] px-4 py-1.5 text-xs font-bold text-[#245C35]">
+                One platform. Every booking. Everything organized.
+              </span>
+            </ScrollReveal>
+
+            <div className="mt-6">
+              <RollingText
+                as="h1"
+                tier="hero"
+                delayMs={140}
+                lines={["Every booking.", "One beautiful workspace."]}
+                className="font-heading text-4xl font-extrabold tracking-tight text-[#17251B] sm:text-5xl lg:text-[54px] lg:leading-[1.12]"
+              />
+            </div>
+
+            <ScrollReveal immediate delayMs={380} durationMs={520}>
+              <p className="mt-5 text-base leading-relaxed text-[#69766B] sm:text-lg">
+                Manage appointments, customers, schedules, and business operations
+                without the hassle. Everything your business needs to stay
+                organized, all in one place.
+              </p>
+            </ScrollReveal>
+
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/auth/sign-up">
-                <Button size="lg" className="px-7">
-                  Get Started <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/features">
-                <Button variant="outline" size="lg" className="px-7">
-                  Explore Features
-                </Button>
-              </Link>
+              <ScrollReveal immediate delayMs={470} durationMs={460}>
+                <Link href="/auth/sign-up">
+                  <Button size="lg" className="px-7">
+                    Get Started <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </ScrollReveal>
+              <ScrollReveal immediate delayMs={560} durationMs={460}>
+                <Link href="/features">
+                  <Button variant="outline" size="lg" className="px-7">
+                    Explore Features
+                  </Button>
+                </Link>
+              </ScrollReveal>
             </div>
           </div>
 
           {/* Product Dashboard Preview */}
-          <div className="mt-14 overflow-hidden rounded-[16px] border border-[#E3E9E1] bg-[#F7F9F6] shadow-lg">
+          <ScrollReveal immediate variant="scale" delayMs={620} durationMs={720}>
+            <div className="mt-14 overflow-hidden rounded-[16px] border border-[#E3E9E1] bg-[#F7F9F6] shadow-lg">
             <div className="grid min-h-[340px] md:grid-cols-[210px_1fr]">
               <div className="hidden flex-col justify-between bg-[#245C35] p-5 text-white md:flex">
                 <div className="space-y-4">
@@ -197,34 +220,40 @@ export default async function HomePage() {
               </div>
             </div>
           </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Business Categories */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
-          <h2 className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl">
-            Built for appointment-driven businesses
-          </h2>
-          <p className="mt-2 text-sm text-[#69766B]">
-            Replace scattered social media DMs, spreadsheets, and missed calls with one dependable system.
-          </p>
+          <RollingText
+            as="h2"
+            tier="heading"
+            triggerOnScroll
+            lines={["Built for appointment-driven businesses"]}
+            className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl"
+          />
+          <ScrollReveal delayMs={100}>
+            <p className="mt-2 text-sm text-[#69766B]">
+              Replace scattered social media DMs, spreadsheets, and missed calls with one dependable system.
+            </p>
+          </ScrollReveal>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CATEGORIES.map((c) => {
+          {CATEGORIES.map((c, idx) => {
             const Icon = c.icon;
             return (
-              <div
-                key={c.name}
-                className="flex items-center gap-3.5 rounded-[12px] border border-[#E3E9E1] bg-white p-4"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EAF2E6] text-[#245C35]">
-                  <Icon className="h-5 w-5" />
+              <ScrollReveal key={c.name} delayMs={idx * 70} durationMs={460}>
+                <div className="flex items-center gap-3.5 rounded-[12px] border border-[#E3E9E1] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A9D48F] hover:shadow-xs">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EAF2E6] text-[#245C35]">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <span className="font-heading text-sm font-bold text-[#17251B]">
+                    {c.name}
+                  </span>
                 </div>
-                <span className="font-heading text-sm font-bold text-[#17251B]">
-                  {c.name}
-                </span>
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>
@@ -234,30 +263,38 @@ export default async function HomePage() {
       <section className="border-y border-[#E3E9E1] bg-white py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl">
-            <h2 className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl">
-              Everything you need to run bookings end-to-end
-            </h2>
-            <p className="mt-2 text-sm text-[#69766B]">
-              Designed for clarity, speed, and real operational reliability.
-            </p>
+            <RollingText
+              as="h2"
+              tier="heading"
+              triggerOnScroll
+              lines={["Everything you need to run bookings end-to-end"]}
+              className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl"
+            />
+            <ScrollReveal delayMs={100}>
+              <p className="mt-2 text-sm text-[#69766B]">
+                Designed for clarity, speed, and real operational reliability.
+              </p>
+            </ScrollReveal>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f) => {
+            {FEATURES.map((f, idx) => {
               const Icon = f.icon;
               return (
-                <Card key={f.title}>
-                  <CardContent className="p-6 space-y-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EAF2E6] text-[#245C35]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="font-heading text-base font-bold text-[#17251B]">
-                      {f.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-[#69766B]">
-                      {f.desc}
-                    </p>
-                  </CardContent>
-                </Card>
+                <ScrollReveal key={f.title} delayMs={idx * 75} durationMs={480}>
+                  <Card className="h-full">
+                    <CardContent className="p-6 space-y-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EAF2E6] text-[#245C35]">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="font-heading text-base font-bold text-[#17251B]">
+                        {f.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-[#69766B]">
+                        {f.desc}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -267,9 +304,13 @@ export default async function HomePage() {
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
-          <h2 className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl">
-            How booq works
-          </h2>
+          <RollingText
+            as="h2"
+            tier="heading"
+            triggerOnScroll
+            lines={["How booq works"]}
+            className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl"
+          />
         </div>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[
@@ -288,16 +329,18 @@ export default async function HomePage() {
               title: "Manage everything in one place",
               desc: "Confirm bookings, track payments, manage repeat customers, and monitor performance from one dashboard.",
             },
-          ].map((item) => (
-            <div key={item.step} className="booq-card p-6 space-y-2">
-              <span className="font-heading text-sm font-extrabold text-[#78B957]">
-                STEP {item.step}
-              </span>
-              <h3 className="font-heading text-lg font-bold text-[#17251B]">
-                {item.title}
-              </h3>
-              <p className="text-sm text-[#69766B]">{item.desc}</p>
-            </div>
+          ].map((item, idx) => (
+            <ScrollReveal key={item.step} delayMs={idx * 90} durationMs={500}>
+              <div className="booq-card h-full p-6 space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CFD9CC]">
+                <span className="font-heading text-sm font-extrabold text-[#78B957]">
+                  STEP {item.step}
+                </span>
+                <h3 className="font-heading text-lg font-bold text-[#17251B]">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-[#69766B]">{item.desc}</p>
+              </div>
+            </ScrollReveal>
           ))}
         </div>
       </section>
@@ -306,57 +349,64 @@ export default async function HomePage() {
       <section className="border-y border-[#E3E9E1] bg-white py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center">
-            <h2 className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl">
-              Simple, transparent plans
-            </h2>
-            <p className="mt-2 text-sm text-[#69766B]">
-              Start free on Starter and scale as your team grows.
-            </p>
+            <RollingText
+              as="h2"
+              tier="heading"
+              triggerOnScroll
+              lines={["Simple, transparent plans"]}
+              className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl"
+            />
+            <ScrollReveal delayMs={100}>
+              <p className="mt-2 text-sm text-[#69766B]">
+                Start free on Starter and scale as your team grows.
+              </p>
+            </ScrollReveal>
           </div>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {(plans || []).map((p: any) => (
-              <Card
-                key={p.id}
-                className={
-                  p.slug === "professional"
-                    ? "border-[#78B957] ring-1 ring-[#78B957]"
-                    : ""
-                }
-              >
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="font-heading text-xl font-extrabold text-[#17251B]">
-                    {p.name}
-                  </h3>
-                  <p className="font-heading text-3xl font-extrabold text-[#245C35]">
-                    {p.price_monthly_cents === 0
-                      ? "Free"
-                      : formatCurrency(p.price_monthly_cents, p.currency)}
-                    {p.price_monthly_cents > 0 && (
-                      <span className="text-sm font-normal text-[#69766B]">/mo</span>
-                    )}
-                  </p>
-                  <p className="text-sm text-[#69766B]">{p.description}</p>
-                  <ul className="space-y-2 text-xs text-[#17251B]">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#78B957]" /> Up to {p.max_staff} staff members
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#78B957]" /> Up to {p.max_services} services
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#78B957]" /> Dedicated public booking page
-                    </li>
-                  </ul>
-                  <Link href="/auth/sign-up" className="block pt-2">
-                    <Button
-                      variant={p.slug === "professional" ? "primary" : "outline"}
-                      className="w-full"
-                    >
-                      Get Started
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
+            {(plans || []).map((p: any, idx: number) => (
+              <ScrollReveal key={p.id} delayMs={idx * 95} durationMs={500}>
+                <Card
+                  className={
+                    p.slug === "professional"
+                      ? "h-full border-[#78B957] ring-1 ring-[#78B957]"
+                      : "h-full"
+                  }
+                >
+                  <CardContent className="p-6 space-y-4">
+                    <h3 className="font-heading text-xl font-extrabold text-[#17251B]">
+                      {p.name}
+                    </h3>
+                    <p className="font-heading text-3xl font-extrabold text-[#245C35]">
+                      {p.price_monthly_cents === 0
+                        ? "Free"
+                        : formatCurrency(p.price_monthly_cents, p.currency)}
+                      {p.price_monthly_cents > 0 && (
+                        <span className="text-sm font-normal text-[#69766B]">/mo</span>
+                      )}
+                    </p>
+                    <p className="text-sm text-[#69766B]">{p.description}</p>
+                    <ul className="space-y-2 text-xs text-[#17251B]">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-[#78B957]" /> Up to {p.max_staff} staff members
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-[#78B957]" /> Up to {p.max_services} services
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-[#78B957]" /> Dedicated public booking page
+                      </li>
+                    </ul>
+                    <Link href="/auth/sign-up" className="block pt-2">
+                      <Button
+                        variant={p.slug === "professional" ? "primary" : "outline"}
+                        className="w-full"
+                      >
+                        Get Started
+                      </Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -364,17 +414,18 @@ export default async function HomePage() {
 
       {/* FAQs */}
       <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-        <h2 className="text-center font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl">
-          Frequently asked questions
-        </h2>
-        <div className="mt-8 space-y-4">
-          {FAQS.map((f) => (
-            <div key={f.q} className="booq-card p-5">
-              <h3 className="font-heading text-base font-bold text-[#17251B]">{f.q}</h3>
-              <p className="mt-1.5 text-sm text-[#69766B]">{f.a}</p>
-            </div>
-          ))}
+        <div className="text-center">
+          <RollingText
+            as="h2"
+            tier="heading"
+            triggerOnScroll
+            lines={["Frequently asked questions"]}
+            className="font-heading text-2xl font-extrabold text-[#17251B] sm:text-3xl"
+          />
         </div>
+        <ScrollReveal delayMs={100} className="mt-8">
+          <FaqAccordion items={FAQS} />
+        </ScrollReveal>
       </section>
     </MarketingLayout>
   );

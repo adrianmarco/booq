@@ -51,6 +51,263 @@
   border-radius: 12px;
 }
 
+@keyframes booqDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(110px, 70px, 0) scale(1.12);
+  }
+  66% {
+    transform: translate3d(40px, 120px, 0) scale(0.96);
+  }
+}
+
+@keyframes booqDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(-110px, -60px, 0) scale(1.14);
+  }
+  66% {
+    transform: translate3d(-45px, -110px, 0) scale(0.98);
+  }
+}
+
+@keyframes booqDriftC {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(90px, -80px, 0) scale(1.15);
+  }
+}
+
+@keyframes booqDriftD {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-85px, 75px, 0) scale(1.12);
+  }
+}
+
+.booq-orb-a {
+  animation: booqDriftA 16s ease-in-out infinite;
+}
+
+.booq-orb-b {
+  animation: booqDriftB 19s ease-in-out infinite;
+}
+
+.booq-orb-c {
+  animation: booqDriftC 22s ease-in-out infinite;
+}
+
+.booq-orb-d {
+  animation: booqDriftD 20s ease-in-out infinite;
+}
+
+/* Global booq motion tokens */
+:root {
+  --ease-booq: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 200ms;
+  --dur-medium: 420ms;
+  --dur-slow: 720ms;
+}
+
+/* Smooth page transitions, rolling typography & micro-interactions */
+@keyframes booqPageEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes booqModuleEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes booqTextRoll {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes booqHeaderSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes booqLogoIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes booqDropdownIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes booqModalIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes booqModalOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+}
+
+@keyframes booqFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes booqFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes booqShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.booq-page-enter {
+  animation: booqPageEnter 380ms var(--ease-booq) both;
+}
+
+.booq-module-enter {
+  animation: booqModuleEnter 380ms var(--ease-booq) both;
+}
+
+.booq-logo-enter {
+  animation: booqLogoIn 500ms var(--ease-booq) both;
+}
+
+.booq-nav-enter {
+  animation: booqHeaderSlide 450ms var(--ease-booq) 80ms both;
+}
+
+.booq-stagger-item {
+  animation: booqPageEnter 440ms var(--ease-booq) both;
+}
+
+.booq-dropdown-in {
+  animation: booqDropdownIn 220ms var(--ease-booq) both;
+}
+
+.booq-fade-in {
+  animation: booqFadeIn 220ms ease-out both;
+}
+
+.booq-modal-backdrop {
+  animation: booqFadeIn 180ms ease-out both;
+}
+
+.booq-modal-backdrop-exit {
+  animation: booqFadeOut 170ms ease-in both;
+}
+
+.booq-modal-panel {
+  animation: booqModalIn 260ms var(--ease-booq) both;
+}
+
+.booq-modal-panel-exit {
+  animation: booqModalOut 170ms ease-in both;
+}
+
+.booq-shimmer {
+  background: linear-gradient(90deg, #EDF2EB 25%, #F7FAF5 50%, #EDF2EB 75%);
+  background-size: 200% 100%;
+  animation: booqShimmer 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booq-page-enter,
+  .booq-module-enter,
+  .booq-module-enter h1,
+  .booq-logo-enter,
+  .booq-nav-enter,
+  .booq-stagger-item,
+  .booq-dropdown-in,
+  .booq-fade-in,
+  .booq-modal-backdrop,
+  .booq-modal-backdrop-exit,
+  .booq-modal-panel,
+  .booq-modal-panel-exit,
+  .booq-shimmer,
+  .booq-orb-a,
+  .booq-orb-b,
+  .booq-orb-c,
+  .booq-orb-d {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

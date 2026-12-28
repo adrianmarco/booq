@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
@@ -9,7 +11,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors duration-200",
         className
       )}
       {...props}
@@ -34,7 +36,24 @@ export function Modal({
   children,
   maxWidth = "md",
 }: ModalProps) {
-  if (!open) return null;
+  const [rendered, setRendered] = React.useState(open);
+  const [closing, setClosing] = React.useState(false);
+
+  React.useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+    } else if (rendered) {
+      setClosing(true);
+      const t = setTimeout(() => {
+        setRendered(false);
+        setClosing(false);
+      }, 170);
+      return () => clearTimeout(t);
+    }
+  }, [open, rendered]);
+
+  if (!rendered) return null;
 
   const widthClass =
     maxWidth === "sm"
@@ -47,12 +66,16 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17251B]/40 p-4 backdrop-blur-[1px]"
+      className={cn(
+        "fixed inset-0 z-50 flex items-center justify-center bg-[#17251B]/40 p-4 backdrop-blur-[1px]",
+        closing ? "booq-modal-backdrop-exit" : "booq-modal-backdrop"
+      )}
       onClick={onClose}
     >
       <div
         className={cn(
           "relative max-h-[90vh] w-full overflow-y-auto rounded-[14px] border border-[#E3E9E1] bg-white p-6 shadow-xl",
+          closing ? "booq-modal-panel-exit" : "booq-modal-panel",
           widthClass
         )}
         onClick={(e) => e.stopPropagation()}

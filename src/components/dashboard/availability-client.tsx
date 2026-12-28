@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
+import { RollingText } from "@/components/motion/motion-primitives";
 import { DAY_NAMES } from "@/lib/utils";
 
 interface AvailabilityClientProps {
@@ -182,9 +183,12 @@ export function AvailabilityClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-          Availability &amp; Hours
-        </h1>
+        <RollingText
+          as="h1"
+          tier="heading"
+          text="Availability & Hours"
+          className="font-heading text-2xl font-extrabold text-[#17251B]"
+        />
         <p className="text-sm text-[#69766B]">
           Configure weekly operating hours, breaks, individual staff schedules, and blocked dates.
         </p>

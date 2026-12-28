@@ -30,6 +30,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { RollingText } from "@/components/motion/motion-primitives";
 import {
   BOOKING_STATUS_META,
   canTransitionBookingStatus,
@@ -213,42 +215,48 @@ export function DashboardOverviewClient({
   const kpiCards = [
     {
       label: "Total Bookings",
-      value: String(metrics.total),
+      numValue: metrics.total,
+      format: "integer" as const,
       sub: `In selected range`,
       icon: CalendarCheck2,
       accent: "bg-[#EAF2E6] text-[#245C35]",
     },
     {
       label: "Upcoming Appointments",
-      value: String(metrics.upcoming),
+      numValue: metrics.upcoming,
+      format: "integer" as const,
       sub: "Scheduled ahead",
       icon: Clock,
       accent: "bg-[#EAF2E6] text-[#245C35]",
     },
     {
       label: "Completed",
-      value: String(metrics.completed),
+      numValue: metrics.completed,
+      format: "integer" as const,
       sub: "Fulfilled appointments",
       icon: CheckCircle2,
       accent: "bg-emerald-50 text-emerald-700",
     },
     {
       label: "Cancellation Rate",
-      value: `${metrics.cancellationRate}%`,
+      numValue: metrics.cancellationRate,
+      format: "percent" as const,
       sub: "Of bookings in range",
       icon: XCircle,
       accent: "bg-rose-50 text-rose-700",
     },
     {
       label: "Revenue",
-      value: formatCurrency(metrics.revenueCents, business.currency),
+      numValue: metrics.revenueCents,
+      format: "currency" as const,
       sub: "Booked & recorded",
       icon: DollarSign,
       accent: "bg-[#EAF2E6] text-[#245C35]",
     },
     {
       label: "Pending Confirmations",
-      value: String(metrics.pending),
+      numValue: metrics.pending,
+      format: "integer" as const,
       sub: "Awaiting review",
       icon: AlertCircle,
       accent: "bg-amber-50 text-amber-700",
@@ -260,9 +268,12 @@ export function DashboardOverviewClient({
       {/* Top Action Strip */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold text-[#17251B]">
-            Overview
-          </h1>
+          <RollingText
+            as="h1"
+            tier="heading"
+            text="Overview"
+            className="font-heading text-2xl font-extrabold text-[#17251B]"
+          />
           <p className="text-sm text-[#69766B]">
             Live operational metrics calculated directly from your workspace records.
           </p>
@@ -319,17 +330,25 @@ export function DashboardOverviewClient({
 
       {/* 6 KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {kpiCards.map((k) => {
+        {kpiCards.map((k, idx) => {
           const Icon = k.icon;
           return (
-            <Card key={k.label} className="transition-shadow hover:shadow-sm">
+            <Card
+              key={k.label}
+              className="booq-stagger-item transition-all hover:-translate-y-0.5"
+              style={{ animationDelay: `${idx * 45}ms` }}
+            >
               <CardContent className="flex items-start justify-between p-5">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-[#69766B]">
                     {k.label}
                   </p>
-                  <p className="mt-2 font-heading text-2xl font-extrabold text-[#17251B]">
-                    {k.value}
+                  <p className="mt-2 font-heading text-2xl font-extrabold text-[#17251B] tabular-nums">
+                    <RollingNumber
+                      value={k.numValue}
+                      format={k.format}
+                      currency={business.currency}
+                    />
                   </p>
                   <p className="mt-1 text-xs text-[#69766B]">{k.sub}</p>
                 </div>

@@ -2,7 +2,12 @@ import { getActiveBusinessContext } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsClient } from "@/components/dashboard/settings-client";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const params = await searchParams;
   const ctx = await getActiveBusinessContext();
   const supabase = await createClient();
   const bid = ctx.activeBusiness.id;
@@ -60,6 +65,13 @@ export default async function SettingsPage() {
       paddleReady={Boolean(
         process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN && process.env.PADDLE_API_KEY
       )}
+      initialTab={
+        params.tab === "booking" ||
+        params.tab === "account" ||
+        params.tab === "subscription"
+          ? params.tab
+          : "business"
+      }
       usage={{
         services: svcCountRes.count || 0,
         staff: staffCountRes.count || 0,

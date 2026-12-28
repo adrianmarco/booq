@@ -21,6 +21,7 @@ export function SettingsClient({
   subscription,
   billingEvents = [],
   paddleReady = false,
+  initialTab = "business",
   usage,
   canManageBusiness,
 }: {
@@ -32,80 +33,22 @@ export function SettingsClient({
   subscription?: any;
   billingEvents?: any[];
   paddleReady?: boolean;
+  initialTab?: "business" | "booking" | "account" | "subscription";
   usage: { services: number; staff: number };
   canManageBusiness: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"business" | "booking" | "account" | "subscription">(
-    "business"
+    initialTab
   );
   const [saving, setSaving] = useState(false);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
   const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
   const [portalBusy, setPortalBusy] = useState(false);
 
-  async function ensurePaddleScript(): Promise<any> {
-    if (typeof window === "undefined") return null;
-    const w = window as any;
-    if (w.Paddle) return w.Paddle;
-    await new Promise<void>((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load Paddle.js"));
-      document.head.appendChild(script);
-    });
-    return (window as any).Paddle;
-  }
-
-  async function handleUpgrade(planSlug: string) {
+  function handleUpgrade(planSlug: string) {
     setCheckoutBusy(planSlug);
-    try {
-      const res = await fetch("/api/paddle/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          businessId: business.id,
-          planSlug,
-          billingCycle,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Unable to start Paddle checkout");
-        return;
-      }
-
-      const Paddle = await ensurePaddleScript();
-      if (!Paddle) {
-        toast.error("Unable to load Paddle checkout.");
-        return;
-      }
-
-      if (data.environment === "sandbox") {
-        Paddle.Environment.set("sandbox");
-      }
-      Paddle.Initialize({
-        token: data.clientToken,
-        eventCallback: (evt: any) => {
-          if (evt?.name === "checkout.completed") {
-            toast.success("Payment completed! Your plan will activate momentarily.");
-            router.refresh();
-          }
-        },
-      });
-
-      Paddle.Checkout.open({
-        items: [{ priceId: data.priceId, quantity: 1 }],
-        customer: data.customerEmail ? { email: data.customerEmail } : undefined,
-        customData: data.customData,
-      });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to launch Paddle checkout");
-    } finally {
-      setCheckoutBusy(null);
-    }
+    router.push(`/checkout?plan=${encodeURIComponent(planSlug)}&cycle=${billingCycle}`);
   }
 
   async function handleOpenPortal() {

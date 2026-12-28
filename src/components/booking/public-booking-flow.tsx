@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BooqLogo } from "@/components/brand/booq-logo";
+import { AiReceptionistWidget } from "@/components/booking/ai-receptionist-widget";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -34,6 +35,8 @@ interface PublicBookingFlowProps {
   staff: Array<{ id: string; full_name: string; job_title: string; bio: string }>;
   hours: any[];
   questions: any[];
+  websiteConfig?: any | null;
+  receptionistConfig?: any | null;
 }
 
 export function PublicBookingFlow({
@@ -43,6 +46,8 @@ export function PublicBookingFlow({
   staff,
   hours,
   questions,
+  websiteConfig,
+  receptionistConfig,
 }: PublicBookingFlowProps) {
   const allowStaff = settings?.allow_staff_selection ?? true;
   const [step, setStep] = useState<number>(1);
@@ -159,6 +164,14 @@ export function PublicBookingFlow({
       setConfirmation(data);
       setStep(7);
       toast.success("Booking confirmed!");
+      // Fire external Google Calendar & Gmail sync non-blockingly
+      if (data?.id) {
+        fetch("/api/bookings/sync-external", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bookingId: data.id }),
+        }).catch(() => {});
+      }
     } finally {
       setSubmitting(false);
     }
@@ -199,14 +212,14 @@ export function PublicBookingFlow({
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-[#EAF2E6]">
-                {business.category}
+                {websiteConfig?.hero?.badge || business.category}
               </span>
               <h1 className="mt-2 font-heading text-2xl font-extrabold sm:text-3xl">
-                {business.name}
+                {websiteConfig?.hero?.headline || business.name}
               </h1>
-              {business.description && (
+              {(websiteConfig?.hero?.subheadline || business.description) && (
                 <p className="mt-1.5 max-w-2xl text-sm text-white/85">
-                  {business.description}
+                  {websiteConfig?.hero?.subheadline || business.description}
                 </p>
               )}
               <div className="mt-3 flex flex-wrap gap-4 text-xs text-white/80">
@@ -745,7 +758,65 @@ export function PublicBookingFlow({
             </div>
           </div>
         </div>
+
+        {/* AI-Generated About & Extra Sections when present */}
+        {websiteConfig?.about?.body && (
+          <section className="mt-10 booq-card p-6 sm:p-8 space-y-4">
+            <h2 className="font-heading text-xl font-bold text-[#17251B]">
+              {websiteConfig.about.title || `About ${business.name}`}
+            </h2>
+            <p className="text-sm leading-relaxed text-[#69766B]">
+              {websiteConfig.about.body}
+            </p>
+            {Array.isArray(websiteConfig.about.highlights) &&
+              websiteConfig.about.highlights.length > 0 && (
+                <div className="grid gap-3 pt-2 sm:grid-cols-3">
+                  {websiteConfig.about.highlights.map((hl: string, i: number) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-2 rounded-lg bg-[#EAF2E6] px-3.5 py-2.5 text-xs font-semibold text-[#245C35]"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#78B957]" />
+                      <span>{hl}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+          </section>
+        )}
+
+        {Array.isArray(websiteConfig?.extra_sections) &&
+          websiteConfig.extra_sections.map((sec: any, idx: number) => (
+            <section key={idx} className="mt-6 booq-card p-6 sm:p-8 space-y-2">
+              <h2 className="font-heading text-lg font-bold text-[#17251B]">
+                {sec.title}
+              </h2>
+              <p className="text-sm leading-relaxed text-[#69766B]">{sec.body}</p>
+            </section>
+          ))}
       </main>
+
+      {/* Floating AI Receptionist Chatbot */}
+      {receptionistConfig?.is_enabled && (
+        <AiReceptionistWidget
+          businessSlug={business.slug}
+          businessName={business.name}
+          primaryColor={business.brand_primary_color || "#78B957"}
+          accentColor={business.brand_accent_color || "#245C35"}
+          receptionistName={
+            receptionistConfig.receptionist_name || `${business.name} Receptionist`
+          }
+          welcomeMessage={
+            receptionistConfig.welcome_message ||
+            `Hi! Welcome to ${business.name}. I'm your virtual receptionist. How can I help you today?`
+          }
+          suggestedQuestions={
+            Array.isArray(receptionistConfig.suggested_questions)
+              ? receptionistConfig.suggested_questions
+              : []
+          }
+        />
+      )}
     </div>
   );
 }

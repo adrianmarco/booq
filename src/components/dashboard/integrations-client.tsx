@@ -41,13 +41,13 @@ const PROVIDERS = [
     connectLabel: "Connect Google Meet",
   },
   {
-    key: "email_smtp",
-    name: "Email Notifications",
-    category: "Messaging",
+    key: "gmail",
+    name: "Gmail Notifications",
+    category: "Google Workspace",
     description:
-      "Send branded booking confirmations, rescheduling updates, cancellations, and automated pre-appointment reminders.",
+      "Send instant booking notifications to your Gmail and branded confirmations to customers directly from your authorized Gmail account.",
     icon: Mail,
-    connectLabel: "Configure Email",
+    connectLabel: "Connect Gmail",
   },
   {
     key: "stripe",
@@ -66,10 +66,14 @@ export function IntegrationsClient({
   businessId,
   integrations: initialIntegrations,
   envReadiness,
+  googleAccountConnected = false,
+  googleAccountEmail = null,
 }: {
   businessId: string;
   integrations: any[];
   envReadiness: Record<string, boolean>;
+  googleAccountConnected?: boolean;
+  googleAccountEmail?: string | null;
 }) {
   const router = useRouter();
   const [integrations, setIntegrations] = useState(initialIntegrations);
@@ -105,7 +109,7 @@ export function IntegrationsClient({
       const hasServerCreds = Boolean(envReadiness[activeProvider]);
 
       const configPayload: Record<string, any> =
-        activeProvider === "email_smtp"
+        activeProvider === "gmail"
           ? { sender_name: senderName.trim(), reply_to: replyToEmail.trim() }
           : activeProvider === "google_calendar"
           ? { sync_direction: syncDirection }
@@ -166,15 +170,23 @@ export function IntegrationsClient({
   }
 
   async function handleDisconnect(providerKey: ProviderKey) {
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("integrations")
-      .update({ status: "disconnected", account_email: null })
-      .eq("business_id", businessId)
-      .eq("provider", providerKey);
-    if (error) {
-      toast.error(error.message);
-      return;
+    if (providerKey === "google_calendar" || providerKey === "gmail") {
+      await fetch("/api/google/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ businessId, service: providerKey }),
+      });
+    } else {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("integrations")
+        .update({ status: "disconnected", account_email: null })
+        .eq("business_id", businessId)
+        .eq("provider", providerKey);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
     }
     setIntegrations((prev) =>
       prev.map((i) =>
@@ -201,6 +213,41 @@ export function IntegrationsClient({
           Connect calendars, video meetings, email notifications, and payment gateways to streamline your workflow.
         </p>
       </div>
+
+      {/* Google Account Status Banner */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EAF2E6]">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+              </svg>
+            </div>
+            <div>
+              <p className="font-heading text-sm font-bold text-[#17251B]">
+                Google Account
+              </p>
+              <p className="text-xs text-[#69766B]">
+                {googleAccountConnected
+                  ? `Signed in with Google (${googleAccountEmail}). Calendar and Gmail permissions are authorized separately below.`
+                  : "Sign in with Google or authorize Google Calendar and Gmail individually below."}
+              </p>
+            </div>
+          </div>
+          <Badge
+            className={
+              googleAccountConnected
+                ? "bg-[#EAF2E6] border-[#A9D48F] text-[#245C35]"
+                : "bg-[#F7F9F6] border-[#E3E9E1] text-[#69766B]"
+            }
+          >
+            {googleAccountConnected ? "Google Account Connected" : "Not linked"}
+          </Badge>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-5 md:grid-cols-2">
         {PROVIDERS.map((p, idx) => {
@@ -258,21 +305,34 @@ export function IntegrationsClient({
                 </div>
 
                 <div className="flex items-center justify-between gap-2 border-t border-[#E3E9E1] pt-4">
-                  <Button
-                    size="sm"
-                    variant={isConnected ? "outline" : "primary"}
-                    onClick={() => openConfig(p.key)}
-                  >
-                    {isConnected ? (
-                      <>
-                        <Settings2 className="h-3.5 w-3.5" /> Configure
-                      </>
-                    ) : (
-                      <>
+                  <div className="flex items-center gap-2">
+                    {(p.key === "google_calendar" || p.key === "gmail") &&
+                    envReadiness[p.key] &&
+                    !isConnected ? (
+                      <a
+                        href={`/api/google/connect?service=${p.key}&businessId=${businessId}`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[9px] bg-[#78B957] px-3 text-xs font-medium text-white transition-colors hover:bg-[#68A847]"
+                      >
                         {p.connectLabel} <ExternalLink className="h-3.5 w-3.5" />
-                      </>
+                      </a>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={isConnected ? "outline" : "primary"}
+                        onClick={() => openConfig(p.key)}
+                      >
+                        {isConnected ? (
+                          <>
+                            <Settings2 className="h-3.5 w-3.5" /> Configure
+                          </>
+                        ) : (
+                          <>
+                            {p.connectLabel} <ExternalLink className="h-3.5 w-3.5" />
+                          </>
+                        )}
+                      </Button>
                     )}
-                  </Button>
+                  </div>
 
                   {isConnected && (
                     <Button
@@ -342,7 +402,7 @@ export function IntegrationsClient({
               </>
             )}
 
-            {activeProvider === "email_smtp" && (
+            {activeProvider === "gmail" && (
               <>
                 <div>
                   <Label>Sender Display Name</Label>

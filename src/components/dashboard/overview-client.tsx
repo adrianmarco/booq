@@ -33,6 +33,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { RollingText } from "@/components/motion/motion-primitives";
 import {
+  OnboardingChecklist,
+  type ChecklistItem,
+} from "@/components/dashboard/onboarding-checklist";
+import {
   BOOKING_STATUS_META,
   canTransitionBookingStatus,
   formatCurrency,
@@ -74,6 +78,9 @@ interface OverviewProps {
   }>;
   activeServiceCount: number;
   activeStaffCount: number;
+  checklistItems?: ChecklistItem[];
+  checklistDismissed?: boolean;
+  checklistCollapsed?: boolean;
 }
 
 type DateRangeKey = "today" | "week" | "month" | "30d";
@@ -83,6 +90,9 @@ export function DashboardOverviewClient({
   bookings,
   activity,
   activeServiceCount,
+  checklistItems = [],
+  checklistDismissed = false,
+  checklistCollapsed = false,
 }: OverviewProps) {
   const router = useRouter();
   const [range, setRange] = useState<DateRangeKey>("30d");
@@ -297,6 +307,16 @@ export function DashboardOverviewClient({
           </Link>
         </div>
       </div>
+
+      {/* Dynamic Onboarding Checklist */}
+      {checklistItems.length > 0 && (
+        <OnboardingChecklist
+          businessId={business.id}
+          items={checklistItems}
+          initialDismissed={checklistDismissed}
+          initialCollapsed={checklistCollapsed}
+        />
+      )}
 
       {/* Publishing / Setup Banner if needed */}
       {(!business.is_published || activeServiceCount === 0) && (

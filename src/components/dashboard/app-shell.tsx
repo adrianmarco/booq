@@ -30,6 +30,8 @@ import {
   ExternalLink,
   ShieldCheck,
   ChevronsUpDown,
+  Bot,
+  MessageSquare,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { ActiveBusinessContext } from "@/lib/tenant";
@@ -75,6 +77,8 @@ const NAV_GROUPS = [
     label: "CONFIGURATION",
     items: [
       { href: "/dashboard/booking-page", label: "Booking Page", icon: Globe },
+      { href: "/dashboard/ai-receptionist", label: "AI Receptionist", icon: Bot },
+      { href: "/dashboard/inbox", label: "Inbox", icon: MessageSquare },
       { href: "/dashboard/integrations", label: "Integrations", icon: Plug },
       { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
       { href: "/dashboard/settings", label: "Settings", icon: Settings },

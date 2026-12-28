@@ -1,53 +1,193 @@
 "use client";
 
-import { Calendar, Video, Mail, CreditCard, AlertCircle } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  Calendar,
+  Video,
+  Mail,
+  CreditCard,
+  Settings2,
+  ExternalLink,
+  CheckCircle2,
+  Loader2,
+  Unplug,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import { Input, Label, Select } from "@/components/ui/input";
+import { Badge, Modal } from "@/components/ui/modal";
 import { RollingText } from "@/components/motion/motion-primitives";
 
 const PROVIDERS = [
   {
     key: "google_calendar",
     name: "Google Calendar",
+    category: "Scheduling",
     description:
-      "Two-way appointment sync that prevents double bookings across your external Google Calendar.",
+      "Two-way appointment sync that keeps your personal and staff Google Calendars aligned and prevents double bookings.",
     icon: Calendar,
-    requiredEnv: "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET",
+    connectLabel: "Connect Google Calendar",
   },
   {
     key: "google_meet",
     name: "Google Meet",
+    category: "Video Conferencing",
     description:
-      "Automatically generate video conferencing links for online services and include them in confirmations.",
+      "Automatically attach Google Meet links to online consultations and include join instructions in booking confirmations.",
     icon: Video,
-    requiredEnv: "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET",
+    connectLabel: "Connect Google Meet",
   },
   {
     key: "email_smtp",
-    name: "Transactional Email (Resend)",
+    name: "Email Notifications",
+    category: "Messaging",
     description:
-      "Deliver branded booq booking confirmations, updates, cancellations, and reminders with delivery logs.",
+      "Send branded booking confirmations, rescheduling updates, cancellations, and automated pre-appointment reminders.",
     icon: Mail,
-    requiredEnv: "RESEND_API_KEY, EMAIL_FROM",
+    connectLabel: "Configure Email",
   },
   {
     key: "stripe",
     name: "Stripe Payments",
+    category: "Payments",
     description:
-      "Collect online deposits or full prepayments at checkout with verified webhook settlement and refunds.",
+      "Accept online cards, booking deposits, or full prepayments at checkout with automated refund tracking.",
     icon: CreditCard,
-    requiredEnv: "STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET",
+    connectLabel: "Connect Stripe",
   },
 ] as const;
 
+type ProviderKey = (typeof PROVIDERS)[number]["key"];
+
 export function IntegrationsClient({
-  integrations,
+  businessId,
+  integrations: initialIntegrations,
   envReadiness,
 }: {
   businessId: string;
   integrations: any[];
   envReadiness: Record<string, boolean>;
 }) {
+  const router = useRouter();
+  const [integrations, setIntegrations] = useState(initialIntegrations);
+  const [activeProvider, setActiveProvider] = useState<ProviderKey | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Config modal form state
+  const [accountEmail, setAccountEmail] = useState("");
+  const [replyToEmail, setReplyToEmail] = useState("");
+  const [senderName, setSenderName] = useState("");
+  const [syncDirection, setSyncDirection] = useState("two_way");
+  const [autoMeetLink, setAutoMeetLink] = useState(true);
+  const [paymentMode, setPaymentMode] = useState("in_person");
+
+  function openConfig(key: ProviderKey) {
+    const existing = integrations.find((i) => i.provider === key);
+    const cfg = (existing?.config || {}) as Record<string, any>;
+    setAccountEmail(existing?.account_email || "");
+    setReplyToEmail(cfg.reply_to || "");
+    setSenderName(cfg.sender_name || "");
+    setSyncDirection(cfg.sync_direction || "two_way");
+    setAutoMeetLink(cfg.auto_meet_link ?? true);
+    setPaymentMode(cfg.payment_mode || "in_person");
+    setActiveProvider(key);
+  }
+
+  async function handleSaveConfig(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeProvider) return;
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const hasServerCreds = Boolean(envReadiness[activeProvider]);
+
+      const configPayload: Record<string, any> =
+        activeProvider === "email_smtp"
+          ? { sender_name: senderName.trim(), reply_to: replyToEmail.trim() }
+          : activeProvider === "google_calendar"
+          ? { sync_direction: syncDirection }
+          : activeProvider === "google_meet"
+          ? { auto_meet_link: autoMeetLink }
+          : { payment_mode: paymentMode };
+
+      const existing = integrations.find((i) => i.provider === activeProvider);
+
+      const { data, error } = await supabase
+        .from("integrations")
+        .upsert(
+          {
+            business_id: businessId,
+            provider: activeProvider,
+            status: hasServerCreds ? existing?.status || "disconnected" : "disconnected",
+            account_email: accountEmail.trim() || null,
+            config: configPayload,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "business_id,provider" }
+        )
+        .select("*")
+        .single();
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      if (activeProvider === "stripe") {
+        await supabase
+          .from("business_settings")
+          .update({ payment_mode: paymentMode })
+          .eq("business_id", businessId);
+      }
+
+      setIntegrations((prev) => {
+        const idx = prev.findIndex((i) => i.provider === activeProvider);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = data;
+          return next;
+        }
+        return [...prev, data];
+      });
+
+      toast.success(
+        hasServerCreds
+          ? "Integration preferences saved."
+          : "Preferences saved. Live OAuth/gateway activation will become available once enabled by your platform administrator."
+      );
+      setActiveProvider(null);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDisconnect(providerKey: ProviderKey) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("integrations")
+      .update({ status: "disconnected", account_email: null })
+      .eq("business_id", businessId)
+      .eq("provider", providerKey);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setIntegrations((prev) =>
+      prev.map((i) =>
+        i.provider === providerKey
+          ? { ...i, status: "disconnected", account_email: null }
+          : i
+      )
+    );
+    toast.success("Integration disconnected");
+  }
+
+  const activeMeta = PROVIDERS.find((p) => p.key === activeProvider) || null;
+
   return (
     <div className="space-y-6">
       <div>
@@ -58,65 +198,213 @@ export function IntegrationsClient({
           className="font-heading text-2xl font-extrabold text-[#17251B]"
         />
         <p className="text-sm text-[#69766B]">
-          Connect calendars, video conferencing, email delivery, and payment gateways. Integrations remain Disconnected until server credentials and OAuth authorization are verified.
+          Connect calendars, video meetings, email notifications, and payment gateways to streamline your workflow.
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {PROVIDERS.map((p) => {
+      <div className="grid gap-5 md:grid-cols-2">
+        {PROVIDERS.map((p, idx) => {
           const Icon = p.icon;
           const record = integrations.find((i) => i.provider === p.key);
           const isConnected = record?.status === "connected";
-          const hasServerCreds = envReadiness[p.key];
 
           return (
-            <Card key={p.key}>
-              <CardContent className="p-6 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#EAF2E6] text-[#245C35]">
-                      <Icon className="h-5 w-5" />
+            <Card
+              key={p.key}
+              className="booq-stagger-item flex flex-col justify-between"
+              style={{ animationDelay: `${idx * 60}ms` }}
+            >
+              <CardContent className="flex h-full flex-col justify-between p-6 space-y-5">
+                <div className="space-y-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-[#EAF2E6] text-[#245C35]">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-heading text-base font-bold text-[#17251B]">
+                            {p.name}
+                          </h3>
+                        </div>
+                        <p className="text-xs text-[#69766B]">
+                          {isConnected && record?.account_email
+                            ? record.account_email
+                            : p.category}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-heading text-base font-bold text-[#17251B]">
-                        {p.name}
-                      </h3>
-                      <p className="text-xs text-[#69766B]">
-                        {record?.account_email || "Not connected"}
-                      </p>
-                    </div>
+                    <Badge
+                      className={
+                        isConnected
+                          ? "bg-[#EAF2E6] border-[#A9D48F] text-[#245C35]"
+                          : "bg-[#F7F9F6] border-[#E3E9E1] text-[#69766B]"
+                      }
+                    >
+                      {isConnected ? (
+                        <>
+                          <CheckCircle2 className="h-3 w-3 text-[#78B957]" />
+                          Connected
+                        </>
+                      ) : (
+                        "Not connected"
+                      )}
+                    </Badge>
                   </div>
-                  <Badge
-                    className={
-                      isConnected
-                        ? "bg-[#EAF2E6] border-[#A9D48F] text-[#245C35]"
-                        : "bg-slate-100 border-slate-200 text-slate-600"
-                    }
-                  >
-                    {isConnected ? "Connected" : "Disconnected"}
-                  </Badge>
+
+                  <p className="text-sm leading-relaxed text-[#69766B]">
+                    {p.description}
+                  </p>
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#69766B]">
-                  {p.description}
-                </p>
+                <div className="flex items-center justify-between gap-2 border-t border-[#E3E9E1] pt-4">
+                  <Button
+                    size="sm"
+                    variant={isConnected ? "outline" : "primary"}
+                    onClick={() => openConfig(p.key)}
+                  >
+                    {isConnected ? (
+                      <>
+                        <Settings2 className="h-3.5 w-3.5" /> Configure
+                      </>
+                    ) : (
+                      <>
+                        {p.connectLabel} <ExternalLink className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </Button>
 
-                {!hasServerCreds && (
-                  <div className="flex items-start gap-2 rounded-[9px] border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                    <div>
-                      <p className="font-semibold">Server credentials required</p>
-                      <p className="mt-0.5 text-[11px] opacity-90">
-                        Configure <code className="font-mono">{p.requiredEnv}</code> in your deployment environment variables to enable live connection.
-                      </p>
-                    </div>
-                  </div>
-                )}
+                  {isConnected && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      onClick={() => handleDisconnect(p.key)}
+                    >
+                      <Unplug className="h-3.5 w-3.5" /> Disconnect
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
           );
         })}
       </div>
+
+      {/* Integration Configuration Modal */}
+      <Modal
+        open={Boolean(activeMeta)}
+        onClose={() => setActiveProvider(null)}
+        title={activeMeta ? `Configure ${activeMeta.name}` : "Configure Integration"}
+        description={activeMeta?.description}
+        maxWidth="md"
+      >
+        {activeProvider && (
+          <form onSubmit={handleSaveConfig} className="space-y-4">
+            {(activeProvider === "google_calendar" ||
+              activeProvider === "google_meet") && (
+              <>
+                <div>
+                  <Label>Google Account Email</Label>
+                  <Input
+                    type="email"
+                    placeholder="owner@yourbusiness.com"
+                    value={accountEmail}
+                    onChange={(e) => setAccountEmail(e.target.value)}
+                  />
+                </div>
+                {activeProvider === "google_calendar" ? (
+                  <div>
+                    <Label>Sync Mode</Label>
+                    <Select
+                      value={syncDirection}
+                      onChange={(e) => setSyncDirection(e.target.value)}
+                    >
+                      <option value="two_way">
+                        Two-way sync (block busy events &amp; push booq bookings)
+                      </option>
+                      <option value="outbound">
+                        Outbound only (push booq bookings to Google Calendar)
+                      </option>
+                    </Select>
+                  </div>
+                ) : (
+                  <label className="flex items-center gap-3 rounded-[9px] border border-[#E3E9E1] bg-[#F7F9F6] p-3.5 text-sm font-medium text-[#17251B] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoMeetLink}
+                      onChange={(e) => setAutoMeetLink(e.target.checked)}
+                      className="h-4 w-4 accent-[#245C35]"
+                    />
+                    Auto-generate Google Meet links for Online services
+                  </label>
+                )}
+              </>
+            )}
+
+            {activeProvider === "email_smtp" && (
+              <>
+                <div>
+                  <Label>Sender Display Name</Label>
+                  <Input
+                    placeholder="Your Business via booq"
+                    value={senderName}
+                    onChange={(e) => setSenderName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label>Reply-To Email</Label>
+                  <Input
+                    type="email"
+                    placeholder="bookings@yourbusiness.com"
+                    value={replyToEmail}
+                    onChange={(e) => setReplyToEmail(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+
+            {activeProvider === "stripe" && (
+              <>
+                <div>
+                  <Label>Checkout Payment Policy</Label>
+                  <Select
+                    value={paymentMode}
+                    onChange={(e) => setPaymentMode(e.target.value)}
+                  >
+                    <option value="in_person">Collect payment in person</option>
+                    <option value="optional">Optional online payment</option>
+                    <option value="required">Require payment before booking</option>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Billing Contact Email</Label>
+                  <Input
+                    type="email"
+                    placeholder="billing@yourbusiness.com"
+                    value={accountEmail}
+                    onChange={(e) => setAccountEmail(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-[#E3E9E1] pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setActiveProvider(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save Preferences
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   Phone,
   Calendar as CalendarIcon,
   User,
+  Check,
   CheckCircle2,
   ArrowLeft,
   ArrowRight,
@@ -336,33 +337,89 @@ export function PublicBookingFlow({
         <div className="grid gap-8 lg:grid-cols-3">
           {/* Booking Wizard Column */}
           <div className="lg:col-span-2">
-            {/* Step Progress Indicator */}
-            {step < 7 && (
-              <div className="mb-5 flex items-center gap-2 text-xs font-semibold text-[#69766B]">
-                {[
-                  { id: 1, label: "Service" },
-                  ...(allowStaff && staff.length > 0 ? [{ id: 2, label: "Staff" }] : []),
-                  { id: 3, label: "Date & Time" },
-                  { id: 5, label: "Your Info" },
-                  { id: 6, label: "Review" },
-                ].map((s, idx) => (
-                  <div key={s.id} className="flex items-center gap-2">
-                    {idx > 0 && <span className="text-[#E3E9E1]">/</span>}
-                    <span
-                      className={
-                        step === s.id
-                          ? "text-[#245C35] underline underline-offset-4"
-                          : step > s.id
-                          ? "text-[#78B957]"
-                          : ""
-                      }
+            {/* Modern Numbered Step-by-Step Booking Progress Stepper */}
+            {step < 7 && (() => {
+              const bookingSteps = [
+                { id: 1, label: "Service", shortLabel: "Service" },
+                ...(allowStaff && staff.length > 0
+                  ? [{ id: 2, label: "Staff", shortLabel: "Staff" }]
+                  : []),
+                { id: 3, label: "Date & Time", shortLabel: "Time" },
+                { id: 5, label: "Your Info", shortLabel: "Info" },
+                { id: 6, label: "Review", shortLabel: "Review" },
+              ];
+              const currentIdx = Math.max(
+                0,
+                bookingSteps.findIndex((s) => s.id === step)
+              );
+              const progressPct =
+                bookingSteps.length > 1
+                  ? (currentIdx / (bookingSteps.length - 1)) * 100
+                  : 0;
+
+              return (
+                <nav
+                  aria-label="Booking progress"
+                  className="mb-6 rounded-[14px] border border-[#E3E9E1] bg-white px-3 py-4 sm:px-6 shadow-xs"
+                >
+                  <div className="relative">
+                    {/* Background Track Line */}
+                    <div
+                      className="pointer-events-none absolute top-3.5 sm:top-4 left-[10%] right-[10%] h-[2px] rounded-full bg-[#E3E9E1]"
+                      aria-hidden="true"
                     >
-                      {s.label}
-                    </span>
+                      {/* Animated Active Progress Line */}
+                      <div
+                        className="h-full rounded-full bg-[#78B957] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+
+                    <ol className="relative z-10 grid grid-cols-5 gap-1" style={{ gridTemplateColumns: `repeat(${bookingSteps.length}, minmax(0, 1fr))` }}>
+                      {bookingSteps.map((s, idx) => {
+                        const isCompleted = idx < currentIdx;
+                        const isCurrent = idx === currentIdx;
+                        return (
+                          <li key={s.id} className="flex flex-col items-center text-center">
+                            <button
+                              type="button"
+                              disabled={!isCompleted}
+                              onClick={() => isCompleted && setStep(s.id)}
+                              aria-current={isCurrent ? "step" : undefined}
+                              className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 ${
+                                isCurrent
+                                  ? "bg-[#245C35] text-white ring-4 ring-[#EAF2E6] shadow-xs"
+                                  : isCompleted
+                                  ? "bg-[#78B957] text-white hover:bg-[#245C35] cursor-pointer"
+                                  : "border-2 border-[#E3E9E1] bg-white text-[#69766B]"
+                              } ${!isCompleted ? "cursor-default" : ""}`}
+                            >
+                              {isCompleted ? (
+                                <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[2.75]" />
+                              ) : (
+                                <span>{idx + 1}</span>
+                              )}
+                            </button>
+                            <span
+                              className={`mt-2 text-[10px] sm:text-xs leading-tight transition-colors duration-200 ${
+                                isCurrent
+                                  ? "font-bold text-[#17251B]"
+                                  : isCompleted
+                                  ? "font-semibold text-[#245C35]"
+                                  : "font-medium text-[#69766B]"
+                              }`}
+                            >
+                              <span className="hidden sm:inline">{s.label}</span>
+                              <span className="sm:hidden">{s.shortLabel}</span>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
                   </div>
-                ))}
-              </div>
-            )}
+                </nav>
+              );
+            })()}
 
             <Card>
               <CardContent className="p-6">
@@ -383,15 +440,15 @@ export function PublicBookingFlow({
                       const renderCardInner = (svc: any, isActive: boolean) => (
                         <>
                           {svc.image_url && (
-                            <div className="w-full overflow-hidden bg-[#F7F9F6] border-b border-[#E3E9E1]">
+                            <div className="aspect-video w-full overflow-hidden bg-[#F7F9F6] border-b border-[#E3E9E1]">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={svc.image_url}
                                 alt={svc.name}
                                 onLoad={isActive ? measureActiveCard : undefined}
-                                className={`block w-full h-auto ${
+                                className={`h-full w-full object-cover ${
                                   isActive
-                                    ? "transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                                    ? "transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                                     : ""
                                 }`}
                               />

@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge, Modal } from "@/components/ui/modal";
-import { ImageUploadField } from "@/components/ui/image-upload";
+import {
+  ServiceImageCropField,
+  type ServiceImageCrop,
+} from "@/components/ui/image-crop-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RollingText } from "@/components/motion/motion-primitives";
 import {
@@ -60,6 +63,7 @@ export function ServicesClient({
   const [buffer, setBuffer] = useState(0);
   const [price, setPrice] = useState("50");
   const [imageUrl, setImageUrl] = useState("");
+  const [imageCrop, setImageCrop] = useState<ServiceImageCrop | null>(null);
   const [cancellationPolicy, setCancellationPolicy] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [assignedStaffIds, setAssignedStaffIds] = useState<string[]>([]);
@@ -79,6 +83,7 @@ export function ServicesClient({
     setBuffer(0);
     setPrice("50");
     setImageUrl("");
+    setImageCrop(null);
     setCancellationPolicy("");
     setIsActive(true);
     setAssignedStaffIds(staff.map((s) => s.id));
@@ -96,6 +101,7 @@ export function ServicesClient({
     setBuffer(svc.buffer_minutes || 0);
     setPrice(String((svc.price_cents || 0) / 100));
     setImageUrl(svc.image_url || "");
+    setImageCrop((svc.image_crop as ServiceImageCrop | null) || null);
     setCancellationPolicy(svc.cancellation_policy || "");
     setIsActive(svc.is_active);
     const linked = staffServices
@@ -127,6 +133,7 @@ export function ServicesClient({
         price_cents: Math.round(Math.max(0, parseFloat(price || "0")) * 100),
         currency: business.currency,
         image_url: imageUrl || null,
+        image_crop: imageUrl ? imageCrop : null,
         cancellation_policy: cancellationPolicy.trim(),
         is_active: isActive,
       };
@@ -312,7 +319,7 @@ export function ServicesClient({
             return (
               <Card key={svc.id} className="flex flex-col justify-between overflow-hidden">
                 {svc.image_url && (
-                  <div className="h-36 w-full overflow-hidden border-b border-[#E3E9E1] bg-[#F7F9F6]">
+                  <div className="aspect-video w-full overflow-hidden border-b border-[#E3E9E1] bg-[#F7F9F6]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={svc.image_url}
@@ -497,13 +504,16 @@ export function ServicesClient({
               </label>
             </div>
             <div className="sm:col-span-2">
-              <ImageUploadField
-                label="Service Photo (optional)"
+              <ServiceImageCropField
+                label="Service Photo (16:9)"
                 value={imageUrl}
-                onChange={setImageUrl}
+                crop={imageCrop}
+                onChange={(nextUrl, nextCrop) => {
+                  setImageUrl(nextUrl);
+                  setImageCrop(nextCrop);
+                }}
                 businessId={business.id}
-                folder="services"
-                maxWidthPx={900}
+                serviceTitle={name}
               />
             </div>
             <div className="sm:col-span-2">

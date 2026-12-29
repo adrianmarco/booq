@@ -1056,7 +1056,21 @@ export function BookingPageBuilderClient({
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                   />
                 )}
-                <div className="relative z-10 flex items-start gap-3">
+                <div
+                  className={
+                    !theme.enableHeaderAccent && coverUrl
+                      ? "relative z-10 flex items-start gap-3 rounded-[12px] border p-3.5 backdrop-blur-md shadow-xs"
+                      : "relative z-10 flex items-start gap-3"
+                  }
+                  style={
+                    !theme.enableHeaderAccent && coverUrl
+                      ? {
+                          backgroundColor: hexToRgba(theme.surfaceColor, 0.76),
+                          borderColor: hexToRgba("#FFFFFF", 0.55),
+                        }
+                      : undefined
+                  }
+                >
                   {logoUrl && (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img

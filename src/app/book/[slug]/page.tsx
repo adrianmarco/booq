@@ -61,6 +61,7 @@ export default async function PublicBookingPage({
     websiteRes,
     receptionistRes,
     reviewsRes,
+    ownerAvatarRes,
   ] = await Promise.all([
     supabase
       .from("business_settings")
@@ -115,6 +116,7 @@ export default async function PublicBookingPage({
       .eq("is_visible", true)
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase.rpc("get_public_owner_avatar", { p_business_id: business.id }),
   ]);
 
   return (
@@ -129,6 +131,7 @@ export default async function PublicBookingPage({
       websiteConfig={websiteRes.data}
       receptionistConfig={receptionistRes.data}
       initialReviews={reviewsRes.data || []}
+      ownerAvatarUrl={(ownerAvatarRes.data as string | null) || null}
     />
   );
 }

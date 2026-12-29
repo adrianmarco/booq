@@ -69,6 +69,7 @@ interface PublicBookingFlowProps {
     comment: string;
     created_at: string;
   }>;
+  ownerAvatarUrl?: string | null;
 }
 
 export function PublicBookingFlow({
@@ -81,6 +82,7 @@ export function PublicBookingFlow({
   websiteConfig,
   receptionistConfig,
   initialReviews = [],
+  ownerAvatarUrl = null,
 }: PublicBookingFlowProps) {
   const allowStaff = settings?.allow_staff_selection ?? true;
   const [step, setStep] = useState<number>(1);
@@ -1944,6 +1946,12 @@ export function PublicBookingFlow({
           primaryColor={theme.primaryColor}
           accentColor={theme.accentColor}
           pageBgColor={theme.pageBgColor}
+          avatarUrl={
+            ownerAvatarUrl ||
+            receptionistConfig.avatar_url ||
+            business.logo_url ||
+            null
+          }
           receptionistName={
             receptionistConfig.receptionist_name || `${business.name} Receptionist`
           }

@@ -5,10 +5,10 @@ import { createPortal } from "react-dom";
 import { MessageCircle, X, Minus, Send, Sparkles } from "lucide-react";
 import { BooqLogo } from "@/components/brand/booq-logo";
 import {
-  getContrastRatio,
+  blendHexOnBg,
+  ensureReadableColor,
   getContrastText,
   hexToRgba,
-  isLightHex,
 } from "@/lib/booking-theme";
 
 interface ChatMsg {
@@ -22,6 +22,7 @@ interface AiReceptionistWidgetProps {
   primaryColor?: string;
   accentColor?: string;
   pageBgColor?: string;
+  avatarUrl?: string | null;
   receptionistName: string;
   welcomeMessage: string;
   suggestedQuestions: string[];
@@ -31,8 +32,8 @@ export function AiReceptionistWidget({
   businessSlug,
   businessName,
   primaryColor = "#78B957",
-  accentColor = "#245C35",
   pageBgColor = "#F7F9F6",
+  avatarUrl = null,
   receptionistName,
   welcomeMessage,
   suggestedQuestions,
@@ -143,20 +144,12 @@ export function AiReceptionistWidget({
 
   if (!mounted || typeof document === "undefined") return null;
 
-  // Pick whichever brand color has stronger contrast against the page background,
-  // falling back to a guaranteed high-contrast booq tone if both blend into the page.
-  const accentContrast = getContrastRatio(accentColor, pageBgColor);
-  const primaryContrast = getContrastRatio(primaryColor, pageBgColor);
-  let botBg = accentContrast >= primaryContrast ? accentColor : primaryColor;
-  if (Math.max(accentContrast, primaryContrast) < 3.0) {
-    botBg = isLightHex(pageBgColor) ? "#245C35" : "#78B957";
-  }
+  // Use the landing page's selected primary button color for the chatbot
+  const botBg = primaryColor || "#78B957";
   const botFg = getContrastText(botBg);
-  const botMutedFg = hexToRgba(botFg, 0.82);
-
-  const sendBg =
-    getContrastRatio(primaryColor, "#FFFFFF") >= 2.6 ? primaryColor : botBg;
-  const sendFg = getContrastText(sendBg);
+  const botMutedFg = hexToRgba(botFg, 0.85);
+  const chipBg = blendHexOnBg(botBg, 0.14, "#F7F9F6");
+  const chipText = ensureReadableColor(botBg, chipBg, "#17251B");
 
   return createPortal(
     <div className="fixed bottom-5 right-5 z-[90] flex flex-col items-end">
@@ -168,8 +161,19 @@ export function AiReceptionistWidget({
             style={{ backgroundColor: botBg, color: botFg }}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white p-1">
-                <BooqLogo variant="mascot" size="sm" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white">
+                {avatarUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={avatarUrl}
+                    alt={receptionistName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="p-1">
+                    <BooqLogo variant="mascot" size="sm" />
+                  </div>
+                )}
               </div>
               <div className="min-w-0">
                 <p className="truncate font-heading text-sm font-bold">
@@ -252,7 +256,12 @@ export function AiReceptionistWidget({
                     key={q}
                     type="button"
                     onClick={() => sendMessage(q)}
-                    className="rounded-full border border-[#A9D48F] bg-[#EAF2E6] px-3 py-1.5 text-[11px] font-medium text-[#245C35] transition-colors hover:bg-[#DCEBD4] cursor-pointer"
+                    style={{
+                      backgroundColor: chipBg,
+                      borderColor: hexToRgba(botBg, 0.45),
+                      color: chipText,
+                    }}
+                    className="rounded-full border px-3 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-85 cursor-pointer"
                   >
                     {q}
                   </button>
@@ -280,7 +289,7 @@ export function AiReceptionistWidget({
               type="submit"
               disabled={typing || !input.trim()}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] transition-opacity disabled:opacity-40 cursor-pointer"
-              style={{ backgroundColor: sendBg, color: sendFg }}
+              style={{ backgroundColor: botBg, color: botFg }}
               aria-label="Send message"
             >
               <Send className="h-4 w-4" />
@@ -297,7 +306,7 @@ export function AiReceptionistWidget({
         style={{
           backgroundColor: botBg,
           color: botFg,
-          borderColor: hexToRgba(botFg, 0.18),
+          borderColor: hexToRgba(getContrastText(pageBgColor), 0.16),
         }}
         aria-label="Open virtual receptionist"
       >

@@ -177,12 +177,15 @@ export function PublicBookingFlow({
       setConfirmation(data);
       setStep(7);
       toast.success("Booking confirmed!");
-      // Fire external Google Calendar & Gmail sync non-blockingly
+      // Trigger Google Calendar event + Gmail emails to owner & customer
       if (data?.id) {
         fetch("/api/bookings/sync-external", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bookingId: data.id }),
+          body: JSON.stringify({
+            bookingId: data.id,
+            manageToken: data.manage_token,
+          }),
         }).catch(() => {});
       }
     } finally {

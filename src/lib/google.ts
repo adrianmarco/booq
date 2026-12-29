@@ -154,7 +154,7 @@ export async function createGoogleCalendarEvent(params: {
   timezone: string;
 }): Promise<{ id: string } | null> {
   const res = await fetch(
-    "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+    "https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all",
     {
       method: "POST",
       headers: {

@@ -34,6 +34,8 @@ import {
   generateIcsContent,
 } from "@/lib/utils";
 import {
+  blendHexOnBg,
+  ensureReadableColor,
   getBookingThemeGoogleFontsUrl,
   getContrastText,
   hexToRgba,
@@ -280,14 +282,71 @@ export function PublicBookingFlow({
 
   const primaryBtnText = getContrastText(theme.primaryColor);
   const accentText = getContrastText(theme.accentColor);
+  const effectiveSurfaceText = ensureReadableColor(
+    theme.textColor,
+    theme.surfaceColor
+  );
+  const effectiveSurfaceMuted = ensureReadableColor(
+    theme.mutedTextColor,
+    theme.surfaceColor,
+    effectiveSurfaceText,
+    3.5
+  );
+  const effectivePageText = ensureReadableColor(
+    theme.textColor,
+    theme.pageBgColor
+  );
+  const effectivePageMuted = ensureReadableColor(
+    theme.mutedTextColor,
+    theme.pageBgColor,
+    effectivePageText,
+    3.5
+  );
+  const headerBgHex = theme.enableHeaderAccent
+    ? theme.accentColor
+    : theme.pageBgColor;
   const headerTextColor = theme.enableHeaderAccent
     ? accentText
-    : theme.textColor;
+    : effectivePageText;
   const headerMutedColor = theme.enableHeaderAccent
     ? hexToRgba(headerTextColor, 0.85)
-    : theme.mutedTextColor;
+    : effectivePageMuted;
 
-  const headingStyle = resolveElementTextStyle(theme, "headings", theme.textColor);
+  const tintPillBg = blendHexOnBg(theme.primaryColor, 0.14, theme.surfaceColor);
+  const tintPillText = ensureReadableColor(
+    theme.accentColor,
+    tintPillBg,
+    effectiveSurfaceText
+  );
+  const tintPillIcon = ensureReadableColor(
+    theme.primaryColor,
+    tintPillBg,
+    tintPillText,
+    3.0
+  );
+  const readableAccentOnSurface = ensureReadableColor(
+    theme.accentColor,
+    theme.surfaceColor,
+    effectiveSurfaceText
+  );
+  const readablePrimaryOnSurface = ensureReadableColor(
+    theme.primaryColor,
+    theme.surfaceColor,
+    readableAccentOnSurface,
+    3.2
+  );
+  const headerBadgeBg = theme.enableHeaderAccent
+    ? blendHexOnBg(headerTextColor, 0.16, headerBgHex)
+    : blendHexOnBg(theme.primaryColor, 0.16, headerBgHex);
+  const headerBadgeText = theme.enableHeaderAccent
+    ? headerTextColor
+    : ensureReadableColor(theme.accentColor, headerBadgeBg, effectivePageText);
+
+  const headingStyle = resolveElementTextStyle(
+    theme,
+    "headings",
+    effectiveSurfaceText
+  );
   const heroHeadingStyle = resolveElementTextStyle(
     theme,
     "headings",
@@ -296,19 +355,23 @@ export function PublicBookingFlow({
   const serviceNameStyle = resolveElementTextStyle(
     theme,
     "serviceNames",
-    theme.textColor
+    effectiveSurfaceText
   );
   const descStyle = resolveElementTextStyle(
     theme,
     "descriptions",
-    theme.mutedTextColor
+    effectiveSurfaceMuted
   );
   const heroDescStyle = resolveElementTextStyle(
     theme,
     "descriptions",
     headerMutedColor
   );
-  const priceStyle = resolveElementTextStyle(theme, "prices", theme.accentColor);
+  const priceStyle = resolveElementTextStyle(
+    theme,
+    "prices",
+    readableAccentOnSurface
+  );
   const buttonTextStyle = resolveElementTextStyle(
     theme,
     "buttons",
@@ -317,30 +380,34 @@ export function PublicBookingFlow({
   const hoursStyle = resolveElementTextStyle(
     theme,
     "operatingHours",
-    theme.mutedTextColor
+    effectiveSurfaceMuted
   );
   const hoursTitleStyle = resolveElementTextStyle(
     theme,
     "operatingHours",
-    theme.textColor
+    effectiveSurfaceText
   );
   const instructionsStyle = resolveElementTextStyle(
     theme,
     "bookingInstructions",
-    theme.mutedTextColor
+    effectiveSurfaceMuted
   );
-  const faqStyle = resolveElementTextStyle(theme, "faqs", theme.mutedTextColor);
-  const faqTitleStyle = resolveElementTextStyle(theme, "faqs", theme.textColor);
+  const faqStyle = resolveElementTextStyle(theme, "faqs", effectiveSurfaceMuted);
+  const faqTitleStyle = resolveElementTextStyle(
+    theme,
+    "faqs",
+    effectiveSurfaceText
+  );
   const footerStyle = resolveElementTextStyle(
     theme,
     "footerText",
-    theme.mutedTextColor
+    effectivePageMuted
   );
 
   const cardSurfaceStyle = {
     backgroundColor: theme.surfaceColor,
     borderColor: theme.borderColor,
-    color: theme.textColor,
+    color: effectiveSurfaceText,
   };
 
   return (
@@ -397,12 +464,8 @@ export function PublicBookingFlow({
               <span
                 className="inline-block rounded-full px-3 py-1 text-xs font-semibold"
                 style={{
-                  backgroundColor: theme.enableHeaderAccent
-                    ? hexToRgba(headerTextColor, 0.16)
-                    : hexToRgba(theme.primaryColor, 0.16),
-                  color: theme.enableHeaderAccent
-                    ? headerTextColor
-                    : theme.accentColor,
+                  backgroundColor: headerBadgeBg,
+                  color: headerBadgeText,
                 }}
               >
                 {websiteConfig?.hero?.badge || business.category}
@@ -565,10 +628,10 @@ export function PublicBookingFlow({
                                 theme,
                                 "progressLabels",
                                 isCurrent
-                                  ? theme.textColor
+                                  ? effectiveSurfaceText
                                   : isCompleted
-                                  ? theme.accentColor
-                                  : theme.mutedTextColor
+                                  ? readableAccentOnSurface
+                                  : effectiveSurfaceMuted
                               )}
                             >
                               <span className="hidden sm:inline">{s.label}</span>
@@ -651,13 +714,13 @@ export function PublicBookingFlow({
                               <span
                                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium"
                                 style={{
-                                  backgroundColor: hexToRgba(theme.primaryColor, 0.14),
-                                  color: theme.textColor,
+                                  backgroundColor: tintPillBg,
+                                  color: tintPillText,
                                 }}
                               >
                                 <Clock
                                   className="h-3.5 w-3.5"
-                                  style={{ color: theme.accentColor }}
+                                  style={{ color: tintPillIcon }}
                                 />
                                 {formatServiceDuration(svc)}
                               </span>
@@ -666,7 +729,7 @@ export function PublicBookingFlow({
                                 style={{
                                   backgroundColor: theme.pageBgColor,
                                   borderColor: theme.borderColor,
-                                  color: theme.mutedTextColor,
+                                  color: effectivePageMuted,
                                 }}
                               >
                                 {String(svc.service_type).replace("_", " ")}
@@ -1288,8 +1351,8 @@ export function PublicBookingFlow({
                     <div
                       className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
                       style={{
-                        backgroundColor: hexToRgba(theme.primaryColor, 0.16),
-                        color: theme.accentColor,
+                        backgroundColor: tintPillBg,
+                        color: tintPillText,
                       }}
                     >
                       <CheckCircle2 className="h-8 w-8" />
@@ -1297,7 +1360,7 @@ export function PublicBookingFlow({
                     <div>
                       <p
                         className="text-xs font-bold uppercase tracking-wider"
-                        style={{ color: theme.primaryColor }}
+                        style={{ color: readablePrimaryOnSurface }}
                       >
                         Reference: {confirmation.reference}
                       </p>
@@ -1344,7 +1407,7 @@ export function PublicBookingFlow({
                   className="font-heading text-sm font-bold flex items-center gap-2"
                   style={hoursTitleStyle}
                 >
-                  <CalendarIcon className="h-4 w-4" style={{ color: theme.accentColor }} /> Operating Hours
+                  <CalendarIcon className="h-4 w-4" style={{ color: readableAccentOnSurface }} /> Operating Hours
                 </h3>
                 <ul className="space-y-1.5 text-xs" style={hoursStyle}>
                   {DAY_NAMES.map((day, i) => {
@@ -1425,13 +1488,13 @@ export function PublicBookingFlow({
                       key={i}
                       className="flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold min-w-0"
                       style={{
-                        backgroundColor: hexToRgba(theme.primaryColor, 0.14),
-                        color: theme.accentColor,
+                        backgroundColor: tintPillBg,
+                        color: tintPillText,
                       }}
                     >
                       <CheckCircle2
                         className="mt-0.5 h-4 w-4 shrink-0"
-                        style={{ color: theme.primaryColor }}
+                        style={{ color: tintPillIcon }}
                       />
                       <span className="break-words">{hl}</span>
                     </div>
@@ -1470,8 +1533,8 @@ export function PublicBookingFlow({
                         <div
                           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-heading text-xs font-bold"
                           style={{
-                            backgroundColor: hexToRgba(theme.primaryColor, 0.16),
-                            color: theme.accentColor,
+                            backgroundColor: tintPillBg,
+                            color: tintPillText,
                           }}
                         >
                           {String(t.author || "C")[0]?.toUpperCase()}

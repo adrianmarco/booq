@@ -177,9 +177,9 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function isLightHex(hex: string): boolean {
+function parseHexRgb(hex: string): [number, number, number] | null {
   const clean = (hex || "").replace("#", "").trim();
-  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(clean)) return false;
+  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(clean)) return null;
   const full =
     clean.length === 3
       ? clean
@@ -187,15 +187,71 @@ export function isLightHex(hex: string): boolean {
           .map((c) => c + c)
           .join("")
       : clean;
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.65;
+  return [
+    parseInt(full.slice(0, 2), 16),
+    parseInt(full.slice(2, 4), 16),
+    parseInt(full.slice(4, 6), 16),
+  ];
+}
+
+function relativeLuminance(hex: string): number {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return 0.5;
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function getContrastRatio(fgHex: string, bgHex: string): number {
+  const l1 = relativeLuminance(fgHex);
+  const l2 = relativeLuminance(bgHex);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function blendHexOnBg(
+  fgHex: string,
+  alpha: number,
+  bgHex: string
+): string {
+  const fg = parseHexRgb(fgHex) || [120, 185, 87];
+  const bg = parseHexRgb(bgHex) || [255, 255, 255];
+  const r = Math.round(fg[0] * alpha + bg[0] * (1 - alpha));
+  const g = Math.round(fg[1] * alpha + bg[1] * (1 - alpha));
+  const b = Math.round(fg[2] * alpha + bg[2] * (1 - alpha));
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function isLightHex(hex: string): boolean {
+  return relativeLuminance(hex) > 0.36;
 }
 
 export function getContrastText(bgHex: string): string {
-  return isLightHex(bgHex) ? "#17251B" : "#FFFFFF";
+  const darkRatio = getContrastRatio("#17251B", bgHex);
+  const lightRatio = getContrastRatio("#FFFFFF", bgHex);
+  return darkRatio >= lightRatio ? "#17251B" : "#FFFFFF";
+}
+
+/**
+ * Returns `preferredHex` if it meets the minimum contrast ratio against `bgHex`,
+ * otherwise picks the highest-contrast readable fallback (`fallbackText`, dark, or white).
+ */
+export function ensureReadableColor(
+  preferredHex: string,
+  bgHex: string,
+  fallbackText?: string,
+  minRatio = 4.2
+): string {
+  if (preferredHex && getContrastRatio(preferredHex, bgHex) >= minRatio) {
+    return preferredHex;
+  }
+  if (fallbackText && getContrastRatio(fallbackText, bgHex) >= minRatio) {
+    return fallbackText;
+  }
+  return getContrastText(bgHex);
 }
 
 function mapFontFamilyCss(family?: string): string | undefined {

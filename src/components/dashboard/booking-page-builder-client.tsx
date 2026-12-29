@@ -38,6 +38,8 @@ import {
   FONT_WEIGHT_OPTIONS,
   LETTER_SPACING_OPTIONS,
   TYPOGRAPHY_ELEMENT_META,
+  blendHexOnBg,
+  ensureReadableColor,
   getBookingThemeGoogleFontsUrl,
   getContrastText,
   hexToRgba,
@@ -283,14 +285,45 @@ export function BookingPageBuilderClient({
     setQuestions((prev) => prev.filter((q) => q.id !== id));
   }
 
-  const headerTextColor = theme.enableHeaderAccent
-    ? getContrastText(theme.accentColor)
-    : theme.textColor;
-  const headerMutedColor = theme.enableHeaderAccent
-    ? hexToRgba(headerTextColor, 0.85)
-    : theme.mutedTextColor;
   const primaryBtnText = getContrastText(theme.primaryColor);
   const accentText = getContrastText(theme.accentColor);
+  const previewSurfaceText = ensureReadableColor(
+    theme.textColor,
+    theme.surfaceColor
+  );
+  const previewSurfaceMuted = ensureReadableColor(
+    theme.mutedTextColor,
+    theme.surfaceColor,
+    previewSurfaceText,
+    3.5
+  );
+  const previewPageText = ensureReadableColor(
+    theme.textColor,
+    theme.pageBgColor
+  );
+  const previewPageMuted = ensureReadableColor(
+    theme.mutedTextColor,
+    theme.pageBgColor,
+    previewPageText,
+    3.5
+  );
+  const headerTextColor = theme.enableHeaderAccent
+    ? accentText
+    : previewPageText;
+  const headerMutedColor = theme.enableHeaderAccent
+    ? hexToRgba(headerTextColor, 0.85)
+    : previewPageMuted;
+  const previewTintBg = blendHexOnBg(theme.primaryColor, 0.14, theme.surfaceColor);
+  const previewTintText = ensureReadableColor(
+    theme.accentColor,
+    previewTintBg,
+    previewSurfaceText
+  );
+  const previewAccentOnSurface = ensureReadableColor(
+    theme.accentColor,
+    theme.surfaceColor,
+    previewSurfaceText
+  );
 
   return (
     <div className="space-y-6">
@@ -1129,9 +1162,9 @@ export function BookingPageBuilderClient({
                   <div
                     className="aspect-video w-full flex items-center justify-center text-[11px] font-medium border-b"
                     style={{
-                      backgroundColor: hexToRgba(theme.primaryColor, 0.12),
+                      backgroundColor: previewTintBg,
                       borderColor: theme.borderColor,
-                      color: theme.accentColor,
+                      color: previewTintText,
                     }}
                   >
                     16:9 Service Photo
@@ -1139,7 +1172,7 @@ export function BookingPageBuilderClient({
                   <div className="p-3.5 space-y-2">
                     <p
                       className="font-heading text-sm font-bold"
-                      style={resolveElementTextStyle(theme, "serviceNames", theme.textColor)}
+                      style={resolveElementTextStyle(theme, "serviceNames", previewSurfaceText)}
                     >
                       Signature Consultation
                     </p>
@@ -1148,7 +1181,7 @@ export function BookingPageBuilderClient({
                       style={resolveElementTextStyle(
                         theme,
                         "descriptions",
-                        theme.mutedTextColor
+                        previewSurfaceMuted
                       )}
                     >
                       Personalized 60-minute session tailored to your goals.
@@ -1157,11 +1190,11 @@ export function BookingPageBuilderClient({
                       <span
                         className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium"
                         style={{
-                          backgroundColor: hexToRgba(theme.primaryColor, 0.14),
-                          color: theme.textColor,
+                          backgroundColor: previewTintBg,
+                          color: previewTintText,
                         }}
                       >
-                        <Clock className="h-3 w-3" style={{ color: theme.accentColor }} />
+                        <Clock className="h-3 w-3" style={{ color: previewTintText }} />
                         60 min
                       </span>
                     </div>
@@ -1171,7 +1204,7 @@ export function BookingPageBuilderClient({
                     >
                       <span
                         className="font-heading text-base font-extrabold"
-                        style={resolveElementTextStyle(theme, "prices", theme.accentColor)}
+                        style={resolveElementTextStyle(theme, "prices", previewAccentOnSurface)}
                       >
                         $50.00
                       </span>

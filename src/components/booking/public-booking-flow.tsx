@@ -440,22 +440,22 @@ export function PublicBookingFlow({
           />
         )}
         <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div
-              className={
-                !theme.enableHeaderAccent && business.cover_url
-                  ? "flex items-start gap-4 rounded-[14px] border p-4 sm:p-5 backdrop-blur-md shadow-sm max-w-2xl"
-                  : "flex items-start gap-4"
-              }
-              style={
-                !theme.enableHeaderAccent && business.cover_url
-                  ? {
-                      backgroundColor: hexToRgba(theme.surfaceColor, 0.76),
-                      borderColor: hexToRgba("#FFFFFF", 0.55),
-                    }
-                  : undefined
-              }
-            >
+          <div
+            className={
+              !theme.enableHeaderAccent && business.cover_url
+                ? "flex flex-col justify-between gap-4 sm:flex-row sm:items-start rounded-[14px] border p-4 sm:p-5 backdrop-blur-md shadow-sm"
+                : "flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+            }
+            style={
+              !theme.enableHeaderAccent && business.cover_url
+                ? {
+                    backgroundColor: hexToRgba(theme.surfaceColor, 0.76),
+                    borderColor: hexToRgba("#FFFFFF", 0.55),
+                  }
+                : undefined
+            }
+          >
+            <div className="flex items-start gap-4">
               {business.logo_url && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img

@@ -60,6 +60,7 @@ export default async function PublicBookingPage({
     questionsRes,
     websiteRes,
     receptionistRes,
+    reviewsRes,
   ] = await Promise.all([
     supabase
       .from("business_settings")
@@ -107,6 +108,13 @@ export default async function PublicBookingPage({
       .eq("business_id", business.id)
       .eq("is_enabled", true)
       .maybeSingle(),
+    supabase
+      .from("business_reviews")
+      .select("id, reviewer_name, rating, comment, created_at")
+      .eq("business_id", business.id)
+      .eq("is_visible", true)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
 
   return (
@@ -120,6 +128,7 @@ export default async function PublicBookingPage({
       questions={questionsRes.data || []}
       websiteConfig={websiteRes.data}
       receptionistConfig={receptionistRes.data}
+      initialReviews={reviewsRes.data || []}
     />
   );
 }

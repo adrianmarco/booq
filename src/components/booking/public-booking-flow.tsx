@@ -20,6 +20,7 @@ import {
   Loader2,
   Sparkles,
   ExternalLink,
+  Star,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -61,6 +62,13 @@ interface PublicBookingFlowProps {
   questions: any[];
   websiteConfig?: any | null;
   receptionistConfig?: any | null;
+  initialReviews?: Array<{
+    id: string;
+    reviewer_name: string;
+    rating: number;
+    comment: string;
+    created_at: string;
+  }>;
 }
 
 export function PublicBookingFlow({
@@ -72,6 +80,7 @@ export function PublicBookingFlow({
   questions,
   websiteConfig,
   receptionistConfig,
+  initialReviews = [],
 }: PublicBookingFlowProps) {
   const allowStaff = settings?.allow_staff_selection ?? true;
   const [step, setStep] = useState<number>(1);
@@ -101,6 +110,56 @@ export function PublicBookingFlow({
     title?: string;
     caption?: string;
   } | null>(null);
+
+  // Customer reviews & ratings
+  const [reviews, setReviews] = useState(initialReviews);
+  const [reviewFormOpen, setReviewFormOpen] = useState(false);
+  const [reviewerName, setReviewerName] = useState("");
+  const [reviewerEmail, setReviewerEmail] = useState("");
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [hoverRating, setHoverRating] = useState<number>(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const avgRating = useMemo(() => {
+    if (reviews.length === 0) return null;
+    const sum = reviews.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+    return (sum / reviews.length).toFixed(1);
+  }, [reviews]);
+
+  async function handleSubmitReview(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reviewerName.trim() || !reviewComment.trim()) {
+      toast.error("Please enter your name and review comment.");
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("submit_public_review", {
+        p_business_slug: business.slug,
+        p_reviewer_name: reviewerName.trim(),
+        p_rating: reviewRating,
+        p_comment: reviewComment.trim(),
+        p_reviewer_email: reviewerEmail.trim() || null,
+      });
+      if (error) {
+        toast.error(error.message || "Unable to submit review.");
+        return;
+      }
+      if (data) {
+        setReviews((prev) => [data, ...prev]);
+      }
+      setReviewerName("");
+      setReviewerEmail("");
+      setReviewRating(5);
+      setReviewComment("");
+      setReviewFormOpen(false);
+      toast.success("Thank you for your review!");
+    } finally {
+      setSubmittingReview(false);
+    }
+  }
 
   // Services carousel state (centered active card + smoothly animated side previews)
   const [activeServiceIdx, setActiveServiceIdx] = useState(0);
@@ -1630,6 +1689,194 @@ export function PublicBookingFlow({
               </div>
             </section>
           )}
+
+        {/* Customer Ratings & Reviews */}
+        <section className="mt-8 space-y-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-heading text-xl font-bold" style={headingStyle}>
+                Customer Reviews
+              </h2>
+              {avgRating ? (
+                <div className="mt-1 flex items-center gap-2 text-xs" style={descStyle}>
+                  <span className="inline-flex items-center gap-1 font-bold" style={{ color: effectivePageText }}>
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {avgRating}
+                  </span>
+                  <span>
+                    ({reviews.length} {reviews.length === 1 ? "review" : "reviews"})
+                  </span>
+                </div>
+              ) : (
+                <p className="mt-0.5 text-xs" style={descStyle}>
+                  Be the first to share your experience with {business.name}.
+                </p>
+              )}
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setReviewFormOpen((v) => !v)}
+              style={{
+                backgroundColor: theme.primaryColor,
+                color: primaryBtnText,
+                ...buttonTextStyle,
+              }}
+            >
+              <Star className="h-3.5 w-3.5" />
+              {reviewFormOpen ? "Close Review Form" : "Write a Review"}
+            </Button>
+          </div>
+
+          {reviewFormOpen && (
+            <form
+              onSubmit={handleSubmitReview}
+              className="rounded-[14px] border p-5 space-y-4 shadow-xs"
+              style={cardSurfaceStyle}
+            >
+              <div>
+                <Label>Your Rating *</Label>
+                <div className="flex items-center gap-1.5 pt-1">
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const filled = star <= (hoverRating || reviewRating);
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onMouseEnter={() => setHoverRating(star)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Rate ${star} out of 5 stars`}
+                        className="p-0.5 transition-transform hover:scale-110 cursor-pointer"
+                      >
+                        <Star
+                          className={`h-6 w-6 ${
+                            filled
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-[#CBD5CE]"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                  <span className="ml-2 text-xs font-semibold" style={descStyle}>
+                    {reviewRating} / 5
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>Your Name *</Label>
+                  <Input
+                    required
+                    maxLength={120}
+                    placeholder="Jamie Santos"
+                    value={reviewerName}
+                    onChange={(e) => setReviewerName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label>Email (optional, kept private)</Label>
+                  <Input
+                    type="email"
+                    placeholder="jamie@example.com"
+                    value={reviewerEmail}
+                    onChange={(e) => setReviewerEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label>Your Comment *</Label>
+                <Textarea
+                  required
+                  maxLength={1500}
+                  placeholder={`Tell others about your experience with ${business.name}...`}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReviewFormOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={submittingReview}
+                  style={{
+                    backgroundColor: theme.primaryColor,
+                    color: primaryBtnText,
+                    ...buttonTextStyle,
+                  }}
+                >
+                  {submittingReview ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Submitting...
+                    </>
+                  ) : (
+                    "Submit Review"
+                  )}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {reviews.length > 0 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="rounded-[14px] border p-5 space-y-3 shadow-xs"
+                  style={cardSurfaceStyle}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-3.5 w-3.5 ${
+                            s <= rev.rating
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-[#E3E9E1]"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[11px]" style={descStyle}>
+                      {new Date(rev.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed break-words" style={descStyle}>
+                    {rev.comment}
+                  </p>
+                  <div className="flex items-center gap-2.5 pt-1">
+                    <div
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-heading text-xs font-bold"
+                      style={{
+                        backgroundColor: tintPillBg,
+                        color: tintPillText,
+                      }}
+                    >
+                      {String(rev.reviewer_name || "G")[0]?.toUpperCase()}
+                    </div>
+                    <p
+                      className="truncate text-xs font-bold"
+                      style={{ color: effectiveSurfaceText }}
+                    >
+                      {rev.reviewer_name}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {Array.isArray(websiteConfig?.extra_sections) &&
           websiteConfig.extra_sections.map((sec: any, idx: number) => (

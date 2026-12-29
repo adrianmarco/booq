@@ -7,7 +7,7 @@ export default async function BookingPageBuilder() {
   const supabase = await createClient();
   const bid = ctx.activeBusiness.id;
 
-  const [bizRes, settingsRes, questionsRes, websiteRes] = await Promise.all([
+  const [bizRes, settingsRes, questionsRes, websiteRes, reviewsRes] = await Promise.all([
     supabase.from("businesses").select("*").eq("id", bid).single(),
     supabase
       .from("business_settings")
@@ -24,6 +24,12 @@ export default async function BookingPageBuilder() {
       .select("*")
       .eq("business_id", bid)
       .maybeSingle(),
+    supabase
+      .from("business_reviews")
+      .select("id, reviewer_name, reviewer_email, rating, comment, created_at")
+      .eq("business_id", bid)
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
 
   return (
@@ -32,6 +38,7 @@ export default async function BookingPageBuilder() {
       settings={settingsRes.data}
       initialQuestions={questionsRes.data || []}
       initialWebsite={websiteRes.data}
+      initialReviews={reviewsRes.data || []}
     />
   );
 }

@@ -21,6 +21,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Star,
   Trash2,
   Type,
 } from "lucide-react";
@@ -100,11 +101,20 @@ export function BookingPageBuilderClient({
   settings,
   initialQuestions,
   initialWebsite,
+  initialReviews = [],
 }: {
   business: any;
   settings: any;
   initialQuestions: any[];
   initialWebsite?: any | null;
+  initialReviews?: Array<{
+    id: string;
+    reviewer_name: string;
+    reviewer_email?: string | null;
+    rating: number;
+    comment: string;
+    created_at: string;
+  }>;
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
@@ -145,6 +155,8 @@ export function BookingPageBuilderClient({
     Array.isArray(initialWebsite?.gallery) ? initialWebsite.gallery : []
   );
   const [questions, setQuestions] = useState(initialQuestions);
+  const [reviews, setReviews] = useState(initialReviews);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   const [newQuestion, setNewQuestion] = useState("");
   const [newQRequired, setNewQRequired] = useState(false);
 
@@ -290,6 +302,26 @@ export function BookingPageBuilderClient({
     const supabase = createClient();
     await supabase.from("booking_questions").delete().eq("id", id);
     setQuestions((prev) => prev.filter((q) => q.id !== id));
+  }
+
+  async function deleteReview(id: string) {
+    setDeletingReviewId(id);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("business_reviews")
+        .delete()
+        .eq("id", id);
+      if (error) {
+        toast.error(error.message || "Unable to remove review.");
+        return;
+      }
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      toast.success("Review removed from your booking page.");
+      router.refresh();
+    } finally {
+      setDeletingReviewId(null);
+    }
   }
 
   const primaryBtnText = getContrastText(theme.primaryColor);
@@ -1067,6 +1099,79 @@ export function BookingPageBuilderClient({
                       folder="testimonials"
                       maxWidthPx={256}
                     />
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Customer Reviews & Ratings Moderation */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Star className="h-4 w-4 text-amber-500 fill-amber-400" />
+                Customer Ratings &amp; Reviews ({reviews.length})
+              </CardTitle>
+              <CardDescription>
+                Reviews submitted by visitors on your public booking page. Remove any inappropriate or unwanted review anytime.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {reviews.length === 0 ? (
+                <p className="text-xs text-[#69766B]">
+                  No customer reviews yet. Visitors can submit ratings and comments directly on your public booking page.
+                </p>
+              ) : (
+                reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="flex items-start justify-between gap-3 rounded-[10px] border border-[#E3E9E1] bg-[#F7F9F6] p-3.5"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-[#17251B]">
+                          {rev.reviewer_name}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`h-3 w-3 ${
+                                s <= rev.rating
+                                  ? "fill-amber-400 text-amber-400"
+                                  : "text-[#CBD5CE]"
+                              }`}
+                            />
+                          ))}
+                        </span>
+                        <span className="text-[11px] text-[#69766B]">
+                          {new Date(rev.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      {rev.reviewer_email && (
+                        <p className="text-[11px] text-[#69766B]">
+                          {rev.reviewer_email}
+                        </p>
+                      )}
+                      <p className="text-xs leading-relaxed text-[#17251B] break-words">
+                        {rev.comment}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={deletingReviewId === rev.id}
+                      onClick={() => deleteReview(rev.id)}
+                      className="shrink-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      {deletingReviewId === rev.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                      Remove
+                    </Button>
                   </div>
                 ))
               )}

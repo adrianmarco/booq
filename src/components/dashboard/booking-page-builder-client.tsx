@@ -125,6 +125,12 @@ export function BookingPageBuilderClient({
   );
 
   const [slug, setSlug] = useState(business.slug || "");
+  const [heroHeadline, setHeroHeadline] = useState(
+    initialWebsite?.hero?.headline || business.name || ""
+  );
+  const [heroSubheadline, setHeroSubheadline] = useState(
+    initialWebsite?.hero?.subheadline || business.description || ""
+  );
   const [description, setDescription] = useState(business.description || "");
   const [logoUrl, setLogoUrl] = useState(business.logo_url || "");
   const [faviconUrl, setFaviconUrl] = useState(business.favicon_url || "");
@@ -245,6 +251,11 @@ export function BookingPageBuilderClient({
       await supabase.from("website_configs").upsert(
         {
           business_id: business.id,
+          hero: {
+            ...(initialWebsite?.hero || {}),
+            headline: heroHeadline.trim() || business.name,
+            subheadline: heroSubheadline.trim(),
+          },
           testimonials: testimonials.filter((t) => t.author.trim() && t.quote.trim()),
           gallery: gallery.filter((g) => g.url.trim()),
           is_published: isPublished,
@@ -843,15 +854,28 @@ export function BookingPageBuilderClient({
           {/* Content & Policies */}
           <Card>
             <CardHeader>
-              <CardTitle>Content &amp; Policies</CardTitle>
-              <CardDescription>Description, booking instructions, and cancellation terms</CardDescription>
+              <CardTitle>Header Text, Content &amp; Policies</CardTitle>
+              <CardDescription>Edit your public header headline, subheadline, booking instructions, and cancellation terms</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label>Public Description</Label>
+                <Label>Header Headline</Label>
+                <Input
+                  placeholder={business.name}
+                  value={heroHeadline}
+                  onChange={(e) => setHeroHeadline(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Header Subheadline</Label>
                 <Textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Welcome message shown directly under your header headline..."
+                  value={heroSubheadline}
+                  onChange={(e) => {
+                    setHeroSubheadline(e.target.value);
+                    setDescription(e.target.value);
+                  }}
                 />
               </div>
 
@@ -1285,7 +1309,7 @@ export function BookingPageBuilderClient({
                       className="font-heading text-lg font-extrabold leading-tight"
                       style={resolveElementTextStyle(theme, "headings", headerTextColor)}
                     >
-                      {business.name}
+                      {heroHeadline.trim() || business.name}
                     </h3>
                     <p
                       className="mt-1 text-xs leading-relaxed"
@@ -1295,7 +1319,7 @@ export function BookingPageBuilderClient({
                         headerMutedColor
                       )}
                     >
-                      {description || "Your business description appears here."}
+                      {heroSubheadline || "Your business description appears here."}
                     </p>
                   </div>
                 </div>

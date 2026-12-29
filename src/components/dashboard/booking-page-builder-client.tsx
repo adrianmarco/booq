@@ -444,7 +444,9 @@ export function BookingPageBuilderClient({
                       Enable Header Accent Color
                     </p>
                     <p className="text-xs text-[#69766B]">
-                      Turn off for a clean transparent header that blends with your page background.
+                      {coverUrl
+                        ? "Disabled automatically when a header image is uploaded. Turn off to showcase your header image with a subtle bottom fade."
+                        : "Turn off to use your uploaded header image or a clean transparent header matching your page background."}
                     </p>
                   </div>
                   <input
@@ -548,11 +550,19 @@ export function BookingPageBuilderClient({
               <ImageUploadField
                 label="Hero Background / Cover Image"
                 value={coverUrl}
-                onChange={setCoverUrl}
+                onChange={(url) => {
+                  setCoverUrl(url);
+                  if (url) {
+                    setTheme((prev) => ({
+                      ...prev,
+                      enableHeaderAccent: false,
+                    }));
+                  }
+                }}
                 businessId={business.id}
                 folder="heroes"
                 maxWidthPx={1600}
-                helperText="Optional hero banner photo behind your headline."
+                helperText="Uploading a header image automatically disables the header accent color and applies a subtle bottom fade."
               />
             </CardContent>
           </Card>
@@ -1034,17 +1044,26 @@ export function BookingPageBuilderClient({
                   backgroundColor: theme.enableHeaderAccent
                     ? theme.accentColor
                     : "transparent",
-                  borderColor: theme.borderColor,
+                  borderColor:
+                    !theme.enableHeaderAccent && coverUrl
+                      ? "transparent"
+                      : theme.borderColor,
                   color: headerTextColor,
                 }}
               >
-                {coverUrl && (
+                {!theme.enableHeaderAccent && coverUrl && (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={coverUrl}
                       alt=""
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background: `linear-gradient(to top, ${theme.pageBgColor} 0%, ${hexToRgba(theme.pageBgColor, 0.55)} 34%, ${hexToRgba(theme.pageBgColor, 0.12)} 68%, transparent 100%)`,
+                      }}
                     />
                   </>
                 )}

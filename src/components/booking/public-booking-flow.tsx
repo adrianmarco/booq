@@ -427,21 +427,27 @@ export function PublicBookingFlow({
           backgroundColor: theme.enableHeaderAccent
             ? theme.accentColor
             : "transparent",
-          borderColor: theme.borderColor,
+          borderColor:
+            !theme.enableHeaderAccent && business.cover_url
+              ? "transparent"
+              : theme.borderColor,
           color: headerTextColor,
         }}
       >
-        {business.cover_url && (
+        {!theme.enableHeaderAccent && business.cover_url && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={business.cover_url}
               alt=""
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
-            {theme.enableHeaderAccent && (
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/25 to-transparent" />
-            )}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: `linear-gradient(to top, ${theme.pageBgColor} 0%, ${hexToRgba(theme.pageBgColor, 0.55)} 34%, ${hexToRgba(theme.pageBgColor, 0.12)} 68%, transparent 100%)`,
+              }}
+            />
           </>
         )}
         <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-6">

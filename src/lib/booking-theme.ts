@@ -138,7 +138,7 @@ export function resolveBookingTheme(
     enableHeaderAccent:
       typeof saved.enableHeaderAccent === "boolean"
         ? saved.enableHeaderAccent
-        : true,
+        : !Boolean(business?.cover_url),
     primaryColor:
       saved.primaryColor ||
       business?.brand_primary_color ||

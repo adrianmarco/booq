@@ -85,3 +85,39 @@ export async function createPaddlePortalSession(
 
   return { url: data?.data?.urls?.general?.overview };
 }
+
+export async function cancelPaddleSubscription(
+  paddleSubscriptionId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const apiKey = process.env.PADDLE_API_KEY;
+  if (!apiKey) {
+    return { ok: false, error: "Paddle API key is not configured." };
+  }
+
+  const res = await fetch(
+    `${getPaddleApiBase()}/subscriptions/${encodeURIComponent(paddleSubscriptionId)}/cancel`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ effective_from: "immediately" }),
+    }
+  );
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    // Ignore if already canceled
+    const code = data?.error?.code;
+    if (res.status === 404 || code === "subscription_locked_canceled") {
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      error: data?.error?.detail || `Paddle cancel failed (${res.status})`,
+    };
+  }
+
+  return { ok: true };
+}

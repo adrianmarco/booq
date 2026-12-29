@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Save, Loader2, CheckCircle2, ExternalLink, CreditCard } from "lucide-react";
+import { Save, Loader2, CheckCircle2, ExternalLink, CreditCard, Trash2, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
-import { Badge } from "@/components/ui/modal";
+import { Badge, Modal } from "@/components/ui/modal";
 import { RollingText } from "@/components/motion/motion-primitives";
 import { BUSINESS_CATEGORIES, COMMON_TIMEZONES, formatCurrency } from "@/lib/utils";
 
@@ -108,6 +108,37 @@ export function SettingsClient({
   // Account fields
   const [fullName, setFullName] = useState(profile.full_name || "");
   const [newPassword, setNewPassword] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  async function handleDeleteAccount() {
+    if (deleteConfirmText.trim() !== "DELETE") {
+      toast.error('Please type "DELETE" to confirm.');
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      const res = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: "DELETE" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Failed to delete account.");
+        return;
+      }
+      const supabase = createClient();
+      await supabase.auth.signOut().catch(() => {});
+      toast.success("Your account has been permanently deleted.");
+      window.location.href = "/";
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete account.");
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
 
   async function saveBusiness() {
     setSaving(true);
@@ -382,31 +413,116 @@ export function SettingsClient({
       )}
 
       {tab === "account" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Personal Profile &amp; Security</CardTitle>
-            <CardDescription>{profile.email}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 max-w-lg">
-            <div>
-              <Label>Full Name</Label>
-              <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        <div className="space-y-6 max-w-2xl">
+          <Card>
+            <CardHeader>
+              <CardTitle>Personal Profile &amp; Security</CardTitle>
+              <CardDescription>{profile.email}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 max-w-lg">
+              <div>
+                <Label>Full Name</Label>
+                <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              </div>
+              <div>
+                <Label>Change Password (optional)</Label>
+                <Input
+                  type="password"
+                  placeholder="Enter new password (min 8 chars)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </div>
+              <Button onClick={saveAccount} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                Update Account
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-red-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-red-700">
+                <AlertTriangle className="h-4 w-4" />
+                Danger Zone
+              </CardTitle>
+              <CardDescription>
+                Permanently delete your booq account, profile, owned business workspaces, bookings,
+                customers, services, and cancel any active subscriptions. This action cannot be undone.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setDeleteConfirmText("");
+                  setDeleteOpen(true);
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete Account
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Modal
+            open={deleteOpen}
+            onClose={() => !deletingAccount && setDeleteOpen(false)}
+            title="Permanently delete your account?"
+            description="This action is irreversible and immediately removes all your data."
+            maxWidth="sm"
+          >
+            <div className="space-y-4">
+              <div className="rounded-[10px] border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 space-y-1.5">
+                <p className="font-semibold">What will be permanently removed:</p>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>Your personal login credentials and profile ({profile.email})</li>
+                  <li>All business workspaces you own, including bookings, customers, services, and staff</li>
+                  <li>Your public booking pages, AI receptionist configs, and saved API keys</li>
+                  <li>Any active Paddle subscription will be canceled immediately</li>
+                </ul>
+              </div>
+
+              <div>
+                <Label>
+                  Type <span className="font-mono font-bold text-red-700">DELETE</span> to confirm
+                </Label>
+                <Input
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  autoComplete="off"
+                  disabled={deletingAccount}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setDeleteOpen(false)}
+                  disabled={deletingAccount}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={deleteConfirmText.trim() !== "DELETE" || deletingAccount}
+                  onClick={handleDeleteAccount}
+                >
+                  {deletingAccount ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4" /> Permanently Delete Account
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-            <div>
-              <Label>Change Password (optional)</Label>
-              <Input
-                type="password"
-                placeholder="Enter new password (min 8 chars)"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </div>
-            <Button onClick={saveAccount} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Update Account
-            </Button>
-          </CardContent>
-        </Card>
+          </Modal>
+        </div>
       )}
 
       {tab === "subscription" && (

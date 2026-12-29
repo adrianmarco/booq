@@ -86,23 +86,40 @@ export function PublicBookingFlow({
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<any | null>(null);
 
-  // Services carousel state (single centered active card with looping side previews)
+  // Services carousel state (centered active card + smoothly animated side previews)
   const [activeServiceIdx, setActiveServiceIdx] = useState(0);
-  const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
+  const [stageHeight, setStageHeight] = useState<number>(420);
+  const activeCardRef = useRef<HTMLDivElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
   const safeActiveIdx =
     services.length > 0 ? activeServiceIdx % services.length : 0;
 
+  const measureActiveCard = () => {
+    const el = activeCardRef.current;
+    if (el && el.offsetHeight > 0) {
+      setStageHeight(el.offsetHeight + 28);
+    }
+  };
+
+  useEffect(() => {
+    if (step !== 1 || services.length <= 1) return;
+    const el = activeCardRef.current;
+    if (!el) return;
+    measureActiveCard();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => measureActiveCard());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [step, safeActiveIdx, services.length]);
+
   function goToPrevService() {
     if (services.length <= 1) return;
-    setSlideDir("left");
     setActiveServiceIdx((prev) => (prev - 1 + services.length) % services.length);
   }
 
   function goToNextService() {
     if (services.length <= 1) return;
-    setSlideDir("right");
     setActiveServiceIdx((prev) => (prev + 1) % services.length);
   }
 
@@ -361,16 +378,9 @@ export function PublicBookingFlow({
                         No services are currently available for online booking.
                       </p>
                     ) : (() => {
-                      const activeSvc = services[safeActiveIdx];
                       const hasMultiple = services.length > 1;
-                      const prevSvc = hasMultiple
-                        ? services[(safeActiveIdx - 1 + services.length) % services.length]
-                        : null;
-                      const nextSvc = hasMultiple
-                        ? services[(safeActiveIdx + 1) % services.length]
-                        : null;
 
-                      const renderCardContent = (svc: any, isActive: boolean) => (
+                      const renderCardInner = (svc: any, isActive: boolean) => (
                         <>
                           {svc.image_url && (
                             <div className="w-full overflow-hidden bg-[#F7F9F6] border-b border-[#E3E9E1]">
@@ -378,9 +388,10 @@ export function PublicBookingFlow({
                               <img
                                 src={svc.image_url}
                                 alt={svc.name}
+                                onLoad={isActive ? measureActiveCard : undefined}
                                 className={`block w-full h-auto ${
                                   isActive
-                                    ? "transition-transform duration-300 group-hover:scale-[1.02]"
+                                    ? "transition-transform duration-300 ease-out group-hover:scale-[1.02]"
                                     : ""
                                 }`}
                               />
@@ -421,11 +432,34 @@ export function PublicBookingFlow({
                         </>
                       );
 
+                      if (!hasMultiple) {
+                        const onlySvc = services[0];
+                        return (
+                          <div className="py-2">
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => selectServiceItem(onlySvc)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  selectServiceItem(onlySvc);
+                                }
+                              }}
+                              className="group mx-auto w-full max-w-[336px] overflow-hidden rounded-[14px] border-2 border-[#78B957] bg-white text-left shadow-[0_14px_34px_-10px_rgba(36,92,53,0.2),0_0_0_3px_rgba(120,185,87,0.12)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-10px_rgba(36,92,53,0.26),0_0_0_4px_rgba(120,185,87,0.18)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#78B957]"
+                            >
+                              {renderCardInner(onlySvc, true)}
+                            </div>
+                          </div>
+                        );
+                      }
+
                       return (
-                        <div className="space-y-5">
-                          {/* Carousel Stage: 1 centered active card + faded side previews */}
+                        <div className="space-y-4">
+                          {/* Smoothly Animated Carousel Stage */}
                           <div
-                            className="relative overflow-hidden py-2"
+                            className="relative overflow-hidden transition-[height] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                            style={{ height: `${stageHeight}px` }}
                             onTouchStart={(e) => {
                               touchStartXRef.current = e.touches[0]?.clientX ?? null;
                             }}
@@ -440,97 +474,118 @@ export function PublicBookingFlow({
                               }
                             }}
                           >
-                            {/* Left Neighbor Preview */}
-                            {prevSvc && (
-                              <button
-                                type="button"
-                                onClick={goToPrevService}
-                                aria-label={`Preview previous service: ${prevSvc.name}`}
-                                className="hidden sm:block pointer-events-auto absolute top-1/2 -left-[225px] md:-left-[210px] z-0 w-[320px] sm:w-[340px] -translate-y-1/2 scale-[0.82] origin-right overflow-hidden rounded-[14px] border border-[#E3E9E1] bg-white text-left opacity-45 shadow-xs transition-all duration-300 ease-out hover:opacity-65 cursor-pointer"
-                              >
-                                {renderCardContent(prevSvc, false)}
-                              </button>
-                            )}
+                            {services.map((svc, idx) => {
+                              const n = services.length;
+                              let offset = idx - safeActiveIdx;
+                              if (n > 2) {
+                                if (offset > n / 2) offset -= n;
+                                if (offset < -n / 2) offset += n;
+                              }
+                              const isActive = offset === 0;
+                              const isLeft = offset === -1;
+                              const isRight = offset === 1;
+                              const isNeighbor = isLeft || isRight;
 
-                            {/* Active Centered Service Card */}
-                            <div
-                              key={`${activeSvc.id}-${safeActiveIdx}`}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => selectServiceItem(activeSvc)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  e.preventDefault();
-                                  selectServiceItem(activeSvc);
-                                } else if (e.key === "ArrowLeft") {
-                                  e.preventDefault();
-                                  goToPrevService();
-                                } else if (e.key === "ArrowRight") {
-                                  e.preventDefault();
-                                  goToNextService();
-                                }
-                              }}
-                              className={`group relative z-10 mx-auto w-full max-w-[340px] overflow-hidden rounded-[14px] border border-[#E3E9E1] bg-white text-left shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#78B957] hover:shadow-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#78B957] ${
-                                slideDir ? "booq-fade-up" : ""
-                              }`}
-                            >
-                              {renderCardContent(activeSvc, true)}
-                            </div>
+                              let translateX = 0;
+                              let scale = 1;
+                              if (isLeft) {
+                                translateX = -255;
+                                scale = 0.68;
+                              } else if (isRight) {
+                                translateX = 255;
+                                scale = 0.68;
+                              } else if (offset < -1) {
+                                translateX = -350;
+                                scale = 0.54;
+                              } else if (offset > 1) {
+                                translateX = 350;
+                                scale = 0.54;
+                              }
 
-                            {/* Right Neighbor Preview */}
-                            {nextSvc && (
-                              <button
-                                type="button"
-                                onClick={goToNextService}
-                                aria-label={`Preview next service: ${nextSvc.name}`}
-                                className="hidden sm:block pointer-events-auto absolute top-1/2 -right-[225px] md:-right-[210px] z-0 w-[320px] sm:w-[340px] -translate-y-1/2 scale-[0.82] origin-left overflow-hidden rounded-[14px] border border-[#E3E9E1] bg-white text-left opacity-45 shadow-xs transition-all duration-300 ease-out hover:opacity-65 cursor-pointer"
-                              >
-                                {renderCardContent(nextSvc, false)}
-                              </button>
-                            )}
+                              return (
+                                <div
+                                  key={svc.id}
+                                  ref={isActive ? activeCardRef : undefined}
+                                  role="button"
+                                  tabIndex={isActive || isNeighbor ? 0 : -1}
+                                  aria-hidden={!isActive && !isNeighbor}
+                                  aria-label={
+                                    isActive
+                                      ? `Select ${svc.name}`
+                                      : `Preview ${svc.name}`
+                                  }
+                                  onClick={() => {
+                                    if (isActive) selectServiceItem(svc);
+                                    else if (isLeft) goToPrevService();
+                                    else if (isRight) goToNextService();
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "ArrowLeft") {
+                                      e.preventDefault();
+                                      goToPrevService();
+                                    } else if (e.key === "ArrowRight") {
+                                      e.preventDefault();
+                                      goToNextService();
+                                    } else if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      if (isActive) selectServiceItem(svc);
+                                      else if (isLeft) goToPrevService();
+                                      else if (isRight) goToNextService();
+                                    }
+                                  }}
+                                  style={{
+                                    transform: `translate(-50%, -50%) translateX(${translateX}px) scale(${scale})`,
+                                  }}
+                                  className={`group absolute top-1/2 left-1/2 w-[92%] max-w-[336px] sm:w-[336px] overflow-hidden rounded-[14px] bg-white text-left transition-[transform,opacity,box-shadow,border-color] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#78B957] ${
+                                    isActive
+                                      ? "z-20 opacity-100 border-2 border-[#78B957] shadow-[0_14px_34px_-10px_rgba(36,92,53,0.22),0_0_0_3px_rgba(120,185,87,0.12)] hover:shadow-[0_18px_40px_-10px_rgba(36,92,53,0.28),0_0_0_4px_rgba(120,185,87,0.18)] cursor-pointer"
+                                      : isNeighbor
+                                      ? "z-10 opacity-0 pointer-events-none sm:opacity-40 sm:pointer-events-auto sm:hover:opacity-65 border border-[#E3E9E1] shadow-xs cursor-pointer"
+                                      : "z-0 opacity-0 pointer-events-none border border-[#E3E9E1]"
+                                  }`}
+                                >
+                                  {renderCardInner(svc, isActive)}
+                                </div>
+                              );
+                            })}
                           </div>
 
                           {/* Navigation Controls Positioned Outside & Centered Underneath */}
-                          {hasMultiple && (
-                            <div className="flex items-center justify-center gap-4 pt-1">
-                              <button
-                                type="button"
-                                onClick={goToPrevService}
-                                aria-label="Previous service"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E3E9E1] bg-white text-[#17251B] shadow-xs transition-all duration-200 hover:border-[#78B957] hover:bg-[#F7F9F6] hover:text-[#245C35] active:scale-95 cursor-pointer"
-                              >
-                                <ChevronLeft className="h-4 w-4" />
-                              </button>
+                          <div className="flex items-center justify-center gap-4 pt-1">
+                            <button
+                              type="button"
+                              onClick={goToPrevService}
+                              aria-label="Previous service"
+                              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E3E9E1] bg-white text-[#17251B] shadow-xs transition-all duration-200 hover:border-[#78B957] hover:bg-[#F7F9F6] hover:text-[#245C35] active:scale-95 cursor-pointer"
+                            >
+                              <ChevronLeft className="h-4 w-4" />
+                            </button>
 
-                              <div className="flex items-center gap-1.5">
-                                {services.map((svc, idx) => (
-                                  <button
-                                    key={svc.id}
-                                    type="button"
-                                    onClick={() => {
-                                      setSlideDir(idx > safeActiveIdx ? "right" : "left");
-                                      setActiveServiceIdx(idx);
-                                    }}
-                                    aria-label={`View ${svc.name}`}
-                                    className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
-                                      idx === safeActiveIdx
-                                        ? "w-6 bg-[#245C35]"
-                                        : "w-2 bg-[#E3E9E1] hover:bg-[#A9D48F]"
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={goToNextService}
-                                aria-label="Next service"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E3E9E1] bg-white text-[#17251B] shadow-xs transition-all duration-200 hover:border-[#78B957] hover:bg-[#F7F9F6] hover:text-[#245C35] active:scale-95 cursor-pointer"
-                              >
-                                <ChevronRight className="h-4 w-4" />
-                              </button>
+                            <div className="flex items-center gap-1.5">
+                              {services.map((svc, idx) => (
+                                <button
+                                  key={svc.id}
+                                  type="button"
+                                  onClick={() => setActiveServiceIdx(idx)}
+                                  aria-label={`View ${svc.name}`}
+                                  className={`h-2 rounded-full transition-all duration-250 cursor-pointer ${
+                                    idx === safeActiveIdx
+                                      ? "w-6 bg-[#245C35]"
+                                      : "w-2 bg-[#E3E9E1] hover:bg-[#A9D48F]"
+                                  }`}
+                                />
+                              ))}
                             </div>
-                          )}
+
+                            <button
+                              type="button"
+                              onClick={goToNextService}
+                              aria-label="Next service"
+                              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E3E9E1] bg-white text-[#17251B] shadow-xs transition-all duration-200 hover:border-[#78B957] hover:bg-[#F7F9F6] hover:text-[#245C35] active:scale-95 cursor-pointer"
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       );
                     })()}

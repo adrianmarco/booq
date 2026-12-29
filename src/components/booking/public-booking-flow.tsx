@@ -105,13 +105,12 @@ export function PublicBookingFlow({
     return list;
   }, [hours]);
 
-  // Fetch real availability slots whenever service, staff, or date changes
+  // Fetch real availability slots whenever service, staff, or date changes on Step 3
   useEffect(() => {
-    if (!selectedService || !selectedDate || step < 3) return;
+    if (!selectedService || !selectedDate || step !== 3) return;
     let cancelled = false;
     async function loadSlots() {
       setLoadingSlots(true);
-      setSelectedSlot(null);
       try {
         const qs = new URLSearchParams({
           slug: business.slug,
@@ -122,14 +121,17 @@ export function PublicBookingFlow({
         const res = await fetch(`/api/public/availability?${qs.toString()}`);
         const data = await res.json();
         if (!cancelled) {
-          if (res.ok) {
-            setSlots(data.slots || []);
-          } else {
-            setSlots([]);
-          }
+          const nextSlots: AvailableSlot[] = res.ok ? data.slots || [] : [];
+          setSlots(nextSlots);
+          setSelectedSlot((prev) =>
+            prev && nextSlots.some((s) => s.startIso === prev.startIso) ? prev : null
+          );
         }
       } catch {
-        if (!cancelled) setSlots([]);
+        if (!cancelled) {
+          setSlots([]);
+          setSelectedSlot(null);
+        }
       } finally {
         if (!cancelled) setLoadingSlots(false);
       }
@@ -643,6 +645,17 @@ export function PublicBookingFlow({
                 )}
 
                 {/* STEP 6: Review & Confirm */}
+                {step === 6 && (!selectedService || !selectedSlot) && (
+                  <div className="space-y-4 py-6 text-center">
+                    <p className="text-sm text-[#69766B]">
+                      Your selected time slot is missing. Please pick a date and time to continue.
+                    </p>
+                    <Button variant="outline" onClick={() => setStep(3)}>
+                      <ArrowLeft className="h-4 w-4" /> Choose Date &amp; Time
+                    </Button>
+                  </div>
+                )}
+
                 {step === 6 && selectedService && selectedSlot && (
                   <div className="space-y-5">
                     <div className="flex items-center justify-between">

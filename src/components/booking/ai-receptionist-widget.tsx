@@ -4,6 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MessageCircle, X, Minus, Send, Sparkles } from "lucide-react";
 import { BooqLogo } from "@/components/brand/booq-logo";
+import {
+  getContrastRatio,
+  getContrastText,
+  hexToRgba,
+  isLightHex,
+} from "@/lib/booking-theme";
 
 interface ChatMsg {
   sender: "visitor" | "assistant";
@@ -15,6 +21,7 @@ interface AiReceptionistWidgetProps {
   businessName: string;
   primaryColor?: string;
   accentColor?: string;
+  pageBgColor?: string;
   receptionistName: string;
   welcomeMessage: string;
   suggestedQuestions: string[];
@@ -25,6 +32,7 @@ export function AiReceptionistWidget({
   businessName,
   primaryColor = "#78B957",
   accentColor = "#245C35",
+  pageBgColor = "#F7F9F6",
   receptionistName,
   welcomeMessage,
   suggestedQuestions,
@@ -135,14 +143,29 @@ export function AiReceptionistWidget({
 
   if (!mounted || typeof document === "undefined") return null;
 
+  // Pick whichever brand color has stronger contrast against the page background,
+  // falling back to a guaranteed high-contrast booq tone if both blend into the page.
+  const accentContrast = getContrastRatio(accentColor, pageBgColor);
+  const primaryContrast = getContrastRatio(primaryColor, pageBgColor);
+  let botBg = accentContrast >= primaryContrast ? accentColor : primaryColor;
+  if (Math.max(accentContrast, primaryContrast) < 3.0) {
+    botBg = isLightHex(pageBgColor) ? "#245C35" : "#78B957";
+  }
+  const botFg = getContrastText(botBg);
+  const botMutedFg = hexToRgba(botFg, 0.82);
+
+  const sendBg =
+    getContrastRatio(primaryColor, "#FFFFFF") >= 2.6 ? primaryColor : botBg;
+  const sendFg = getContrastText(sendBg);
+
   return createPortal(
     <div className="fixed bottom-5 right-5 z-[90] flex flex-col items-end">
       {open && (
         <div className="booq-modal-panel mb-3 flex h-[510px] w-[355px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[16px] border border-[#E3E9E1] bg-white shadow-2xl">
           {/* Header */}
           <div
-            className="flex items-center justify-between px-4 py-3.5 text-white"
-            style={{ backgroundColor: accentColor }}
+            className="flex items-center justify-between px-4 py-3.5"
+            style={{ backgroundColor: botBg, color: botFg }}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white p-1">
@@ -152,7 +175,10 @@ export function AiReceptionistWidget({
                 <p className="truncate font-heading text-sm font-bold">
                   {receptionistName}
                 </p>
-                <p className="flex items-center gap-1.5 text-[11px] text-white/85">
+                <p
+                  className="flex items-center gap-1.5 text-[11px]"
+                  style={{ color: botMutedFg }}
+                >
                   <span className="h-2 w-2 rounded-full bg-[#A9D48F]" /> Online
                   now
                 </p>
@@ -162,7 +188,8 @@ export function AiReceptionistWidget({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-white/80 hover:bg-white/15 cursor-pointer"
+                className="rounded-lg p-1.5 transition-opacity hover:opacity-75 cursor-pointer"
+                style={{ color: botFg }}
                 aria-label="Minimize chat"
               >
                 <Minus className="h-4 w-4" />
@@ -170,7 +197,8 @@ export function AiReceptionistWidget({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-white/80 hover:bg-white/15 cursor-pointer"
+                className="rounded-lg p-1.5 transition-opacity hover:opacity-75 cursor-pointer"
+                style={{ color: botFg }}
                 aria-label="Close chat"
               >
                 <X className="h-4 w-4" />
@@ -193,12 +221,12 @@ export function AiReceptionistWidget({
                 <div
                   className={`max-w-[85%] whitespace-pre-wrap rounded-[12px] px-3.5 py-2.5 text-xs leading-relaxed ${
                     m.sender === "visitor"
-                      ? "text-white"
+                      ? ""
                       : "border border-[#E3E9E1] bg-white text-[#17251B]"
                   }`}
                   style={
                     m.sender === "visitor"
-                      ? { backgroundColor: accentColor }
+                      ? { backgroundColor: botBg, color: botFg }
                       : undefined
                   }
                 >
@@ -251,8 +279,8 @@ export function AiReceptionistWidget({
             <button
               type="submit"
               disabled={typing || !input.trim()}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-white transition-opacity disabled:opacity-40 cursor-pointer"
-              style={{ backgroundColor: primaryColor }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] transition-opacity disabled:opacity-40 cursor-pointer"
+              style={{ backgroundColor: sendBg, color: sendFg }}
               aria-label="Send message"
             >
               <Send className="h-4 w-4" />
@@ -265,8 +293,12 @@ export function AiReceptionistWidget({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex h-14 items-center gap-2.5 rounded-full px-5 text-sm font-semibold text-white shadow-lg transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
-        style={{ backgroundColor: accentColor }}
+        className="flex h-14 items-center gap-2.5 rounded-full border px-5 text-sm font-semibold shadow-lg transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+        style={{
+          backgroundColor: botBg,
+          color: botFg,
+          borderColor: hexToRgba(botFg, 0.18),
+        }}
         aria-label="Open virtual receptionist"
       >
         <MessageCircle className="h-5 w-5" />

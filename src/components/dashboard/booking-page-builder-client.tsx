@@ -14,6 +14,7 @@ import {
   Copy,
   ExternalLink,
   Globe,
+  Image as ImageIcon,
   Italic,
   Loader2,
   Palette,
@@ -138,6 +139,11 @@ export function BookingPageBuilderClient({
       ? initialWebsite.testimonials
       : []
   );
+  const [gallery, setGallery] = useState<
+    Array<{ url: string; title: string; caption: string }>
+  >(
+    Array.isArray(initialWebsite?.gallery) ? initialWebsite.gallery : []
+  );
   const [questions, setQuestions] = useState(initialQuestions);
   const [newQuestion, setNewQuestion] = useState("");
   const [newQRequired, setNewQRequired] = useState(false);
@@ -228,6 +234,7 @@ export function BookingPageBuilderClient({
         {
           business_id: business.id,
           testimonials: testimonials.filter((t) => t.author.trim() && t.quote.trim()),
+          gallery: gallery.filter((g) => g.url.trim()),
           is_published: isPublished,
           updated_at: new Date().toISOString(),
         },
@@ -884,6 +891,94 @@ export function BookingPageBuilderClient({
             </CardContent>
           </Card>
 
+          {/* Photo Gallery */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-[#245C35]" />
+                  Photo Gallery &amp; Showcase
+                </CardTitle>
+                <CardDescription>
+                  Showcase your workspace, portfolio, facilities, or past work on your booking page
+                </CardDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setGallery((prev) => [
+                    ...prev,
+                    { url: "", title: "", caption: "" },
+                  ])
+                }
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Photo
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {gallery.length === 0 ? (
+                <p className="text-xs text-[#69766B]">
+                  No gallery photos added yet. Click &ldquo;Add Photo&rdquo; to build a visual showcase for your visitors.
+                </p>
+              ) : (
+                gallery.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="space-y-3 rounded-[10px] border border-[#E3E9E1] bg-[#F7F9F6] p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#17251B]">
+                        Photo #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGallery((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="text-rose-600 hover:opacity-75 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <ImageUploadField
+                      label="Gallery Image"
+                      value={item.url}
+                      onChange={(url) => {
+                        const next = [...gallery];
+                        next[idx] = { ...item, url };
+                        setGallery(next);
+                      }}
+                      businessId={business.id}
+                      folder="gallery"
+                      maxWidthPx={1400}
+                    />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Input
+                        placeholder="Title (optional)"
+                        value={item.title}
+                        onChange={(e) => {
+                          const next = [...gallery];
+                          next[idx] = { ...item, title: e.target.value };
+                          setGallery(next);
+                        }}
+                      />
+                      <Input
+                        placeholder="Short caption (optional)"
+                        value={item.caption}
+                        onChange={(e) => {
+                          const next = [...gallery];
+                          next[idx] = { ...item, caption: e.target.value };
+                          setGallery(next);
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
           {/* Testimonials */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
@@ -1277,6 +1372,42 @@ export function BookingPageBuilderClient({
                   >
                     <strong style={{ color: theme.textColor }}>Instructions:</strong>{" "}
                     {instructions}
+                  </div>
+                )}
+
+                {gallery.filter((g) => g.url.trim()).length > 0 && (
+                  <div
+                    className="rounded-[10px] border p-3 space-y-2"
+                    style={{
+                      backgroundColor: theme.surfaceColor,
+                      borderColor: theme.borderColor,
+                    }}
+                  >
+                    <p
+                      className="text-xs font-bold"
+                      style={resolveElementTextStyle(theme, "headings", previewSurfaceText)}
+                    >
+                      Gallery
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {gallery
+                        .filter((g) => g.url.trim())
+                        .slice(0, 6)
+                        .map((g, idx) => (
+                          <div
+                            key={idx}
+                            className="aspect-video overflow-hidden rounded-[6px] border"
+                            style={{ borderColor: theme.borderColor }}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={g.url}
+                              alt={g.title || `Gallery ${idx + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        ))}
+                    </div>
                   </div>
                 )}
 

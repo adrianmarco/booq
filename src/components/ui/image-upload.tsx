@@ -11,7 +11,7 @@ interface ImageUploadFieldProps {
   value: string;
   onChange: (url: string) => void;
   businessId: string;
-  folder: "logos" | "favicons" | "heroes" | "services" | "staff" | "testimonials";
+  folder: "logos" | "favicons" | "heroes" | "services" | "staff" | "testimonials" | "gallery";
   accept?: string;
   maxWidthPx?: number;
   helperText?: string;

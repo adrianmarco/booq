@@ -20,6 +20,7 @@ import {
   Loader2,
   Sparkles,
   ExternalLink,
+  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BooqLogo } from "@/components/brand/booq-logo";
@@ -95,6 +96,11 @@ export function PublicBookingFlow({
   // Submission & confirmation
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<any | null>(null);
+  const [lightboxItem, setLightboxItem] = useState<{
+    url: string;
+    title?: string;
+    caption?: string;
+  } | null>(null);
 
   // Services carousel state (centered active card + smoothly animated side previews)
   const [activeServiceIdx, setActiveServiceIdx] = useState(0);
@@ -455,13 +461,19 @@ export function PublicBookingFlow({
                 : undefined
             }
           >
-            <div className="flex items-start gap-4">
+            <div
+              className={
+                business.logo_url
+                  ? "grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-2 sm:gap-x-4 sm:gap-y-1.5 min-w-0 flex-1"
+                  : "min-w-0 flex-1"
+              }
+            >
               {business.logo_url && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={business.logo_url}
                   alt={business.name}
-                  className="h-14 w-14 shrink-0 rounded-[12px] border bg-white object-cover p-1 shadow-xs"
+                  className="col-start-1 row-start-1 sm:row-span-2 h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-[12px] border bg-white object-cover p-1 shadow-xs"
                   style={{
                     borderColor: theme.enableHeaderAccent
                       ? "rgba(255,255,255,0.25)"
@@ -469,41 +481,51 @@ export function PublicBookingFlow({
                   }}
                 />
               )}
-              <div className="min-w-0">
               <h1
-                className="font-heading text-2xl font-extrabold leading-tight sm:text-3xl"
+                className={`${
+                  business.logo_url
+                    ? "col-start-2 row-start-1 self-center sm:self-start"
+                    : ""
+                } min-w-0 font-heading text-2xl font-extrabold leading-tight sm:text-3xl`}
                 style={heroHeadingStyle}
               >
                 {websiteConfig?.hero?.headline || business.name}
               </h1>
-              {(websiteConfig?.hero?.subheadline || business.description) && (
-                <p
-                  className="mt-1.5 max-w-2xl text-sm"
-                  style={heroDescStyle}
-                >
-                  {websiteConfig?.hero?.subheadline || business.description}
-                </p>
-              )}
               <div
-                className="mt-3 flex flex-wrap gap-4 text-xs"
-                style={{ color: headerMutedColor }}
+                className={
+                  business.logo_url
+                    ? "col-span-2 sm:col-span-1 sm:col-start-2 min-w-0"
+                    : "min-w-0"
+                }
               >
-                {business.address && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> {business.address}
-                  </span>
+                {(websiteConfig?.hero?.subheadline || business.description) && (
+                  <p
+                    className="mt-0.5 max-w-2xl text-sm"
+                    style={heroDescStyle}
+                  >
+                    {websiteConfig?.hero?.subheadline || business.description}
+                  </p>
                 )}
-                {business.phone && (
-                  <span className="inline-flex items-center gap-1">
-                    <Phone className="h-3.5 w-3.5" /> {business.phone}
-                  </span>
-                )}
-                {business.email && (
-                  <span className="inline-flex items-center gap-1">
-                    <Mail className="h-3.5 w-3.5" /> {business.email}
-                  </span>
-                )}
-              </div>
+                <div
+                  className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs"
+                  style={{ color: headerMutedColor }}
+                >
+                  {business.address && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" /> {business.address}
+                    </span>
+                  )}
+                  {business.phone && (
+                    <span className="inline-flex items-center gap-1">
+                      <Phone className="h-3.5 w-3.5 shrink-0" /> {business.phone}
+                    </span>
+                  )}
+                  {business.email && (
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="h-3.5 w-3.5 shrink-0" /> {business.email}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <Link
@@ -1504,6 +1526,58 @@ export function PublicBookingFlow({
           </section>
         )}
 
+        {/* Photo Gallery Section */}
+        {Array.isArray(websiteConfig?.gallery) &&
+          websiteConfig.gallery.filter((g: any) => g?.url).length > 0 && (
+            <section className="mt-8 space-y-4">
+              <h2 className="font-heading text-xl font-bold" style={headingStyle}>
+                Gallery
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {websiteConfig.gallery
+                  .filter((g: any) => g?.url)
+                  .map((item: any, idx: number) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setLightboxItem(item)}
+                      className="group overflow-hidden rounded-[14px] border text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+                      style={cardSurfaceStyle}
+                    >
+                      <div
+                        className="aspect-video w-full overflow-hidden"
+                        style={{ backgroundColor: theme.pageBgColor }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.url}
+                          alt={item.title || `${business.name} gallery ${idx + 1}`}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      </div>
+                      {(item.title || item.caption) && (
+                        <div className="p-3.5 space-y-1">
+                          {item.title && (
+                            <p
+                              className="font-heading text-sm font-bold leading-snug"
+                              style={serviceNameStyle}
+                            >
+                              {item.title}
+                            </p>
+                          )}
+                          {item.caption && (
+                            <p className="text-xs leading-relaxed" style={descStyle}>
+                              {item.caption}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+              </div>
+            </section>
+          )}
+
         {Array.isArray(websiteConfig?.testimonials) &&
           websiteConfig.testimonials.length > 0 && (
             <section className="mt-6 space-y-4">
@@ -1572,6 +1646,49 @@ export function PublicBookingFlow({
           ))}
       </main>
 
+      {/* Gallery Lightbox */}
+      {lightboxItem && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setLightboxItem(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-4xl w-full overflow-hidden rounded-[14px] bg-white shadow-2xl"
+            style={cardSurfaceStyle}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxItem(null)}
+              aria-label="Close image preview"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxItem.url}
+              alt={lightboxItem.title || business.name}
+              className="max-h-[75vh] w-full object-contain bg-black"
+            />
+            {(lightboxItem.title || lightboxItem.caption) && (
+              <div className="p-4 space-y-1">
+                {lightboxItem.title && (
+                  <p className="font-heading text-base font-bold" style={serviceNameStyle}>
+                    {lightboxItem.title}
+                  </p>
+                )}
+                {lightboxItem.caption && (
+                  <p className="text-xs" style={descStyle}>
+                    {lightboxItem.caption}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Floating AI Receptionist Chatbot */}
       {receptionistConfig?.is_enabled && (
         <AiReceptionistWidget
@@ -1579,6 +1696,7 @@ export function PublicBookingFlow({
           businessName={business.name}
           primaryColor={theme.primaryColor}
           accentColor={theme.accentColor}
+          pageBgColor={theme.pageBgColor}
           receptionistName={
             receptionistConfig.receptionist_name || `${business.name} Receptionist`
           }

@@ -1,17 +1,96 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, ExternalLink, Globe, Plus, Save, Trash2, Loader2 } from "lucide-react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Calendar as CalendarIcon,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  Globe,
+  Italic,
+  Loader2,
+  Palette,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  Type,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Label, Textarea } from "@/components/ui/input";
+import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
 import { ImageUploadField } from "@/components/ui/image-upload";
 import { RollingText } from "@/components/motion/motion-primitives";
 import { slugify } from "@/lib/utils";
+import {
+  DEFAULT_BOOKING_THEME,
+  FONT_FAMILY_OPTIONS,
+  FONT_SIZE_OPTIONS,
+  FONT_WEIGHT_OPTIONS,
+  LETTER_SPACING_OPTIONS,
+  TYPOGRAPHY_ELEMENT_META,
+  getBookingThemeGoogleFontsUrl,
+  getContrastText,
+  hexToRgba,
+  resolveBookingTheme,
+  resolveElementTextStyle,
+  type BookingPageTheme,
+  type TextAlignOption,
+  type TextStyleSpec,
+  type TypographyElementKey,
+} from "@/lib/booking-theme";
+
+function ColorPickerField({
+  label,
+  value,
+  onChange,
+  allowClear = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (hex: string) => void;
+  allowClear?: boolean;
+}) {
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between">
+        <Label className="mb-0">{label}</Label>
+        {allowClear && value && (
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            className="text-[11px] font-medium text-[#69766B] hover:text-[#17251B] cursor-pointer"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          value={/^#[0-9a-fA-F]{6}$/.test(value) ? value : "#245C35"}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-10 w-11 shrink-0 cursor-pointer rounded-[8px] border border-[#E3E9E1] bg-white p-0.5"
+        />
+        <Input
+          value={value}
+          placeholder="#245C35"
+          onChange={(e) => onChange(e.target.value)}
+          className="h-10 font-mono text-xs"
+        />
+      </div>
+    </div>
+  );
+}
 
 export function BookingPageBuilderClient({
   business,
@@ -27,13 +106,21 @@ export function BookingPageBuilderClient({
   const router = useRouter();
   const [saving, setSaving] = useState(false);
 
+  const initialTheme = useMemo(
+    () => resolveBookingTheme(business, settings),
+    [business, settings]
+  );
+
   const [slug, setSlug] = useState(business.slug || "");
   const [description, setDescription] = useState(business.description || "");
   const [logoUrl, setLogoUrl] = useState(business.logo_url || "");
   const [faviconUrl, setFaviconUrl] = useState(business.favicon_url || "");
   const [coverUrl, setCoverUrl] = useState(business.cover_url || "");
-  const [primaryColor, setPrimaryColor] = useState(business.brand_primary_color || "#78B957");
-  const [accentColor, setAccentColor] = useState(business.brand_accent_color || "#245C35");
+  const [theme, setTheme] = useState<BookingPageTheme>(initialTheme);
+  const [typographyTarget, setTypographyTarget] = useState<
+    "global" | TypographyElementKey
+  >("global");
+
   const [isPublished, setIsPublished] = useState<boolean>(business.is_published);
   const [instructions, setInstructions] = useState(settings?.booking_instructions || "");
   const [cancellationPolicy, setCancellationPolicy] = useState(
@@ -58,6 +145,60 @@ export function BookingPageBuilderClient({
       ? `${window.location.origin}/book/${slug}`
       : `/book/${slug}`;
 
+  const googleFontsUrl = useMemo(
+    () => getBookingThemeGoogleFontsUrl(theme),
+    [theme]
+  );
+
+  const activeTextSpec: TextStyleSpec =
+    typographyTarget === "global"
+      ? theme.typography.global
+      : theme.typography.elements[typographyTarget] || {};
+
+  function updateActiveTextSpec(patch: Partial<TextStyleSpec>) {
+    setTheme((prev) => {
+      if (typographyTarget === "global") {
+        return {
+          ...prev,
+          typography: {
+            ...prev.typography,
+            global: { ...prev.typography.global, ...patch },
+          },
+        };
+      }
+      return {
+        ...prev,
+        typography: {
+          ...prev.typography,
+          elements: {
+            ...prev.typography.elements,
+            [typographyTarget]: {
+              ...(prev.typography.elements[typographyTarget] || {}),
+              ...patch,
+            },
+          },
+        },
+      };
+    });
+  }
+
+  function resetActiveTextSpec() {
+    setTheme((prev) => {
+      if (typographyTarget === "global") {
+        return {
+          ...prev,
+          typography: { ...prev.typography, global: {} },
+        };
+      }
+      const nextElements = { ...prev.typography.elements };
+      delete nextElements[typographyTarget];
+      return {
+        ...prev,
+        typography: { ...prev.typography, elements: nextElements },
+      };
+    });
+  }
+
   async function saveBuilder() {
     setSaving(true);
     try {
@@ -71,8 +212,8 @@ export function BookingPageBuilderClient({
           logo_url: logoUrl || null,
           favicon_url: faviconUrl || null,
           cover_url: coverUrl || null,
-          brand_primary_color: primaryColor,
-          brand_accent_color: accentColor,
+          brand_primary_color: theme.primaryColor,
+          brand_accent_color: theme.accentColor,
           is_published: isPublished,
         })
         .eq("id", business.id);
@@ -97,6 +238,7 @@ export function BookingPageBuilderClient({
           booking_instructions: instructions.trim(),
           cancellation_policy: cancellationPolicy.trim(),
           faqs: faqs.filter((f) => f.question.trim()),
+          booking_theme: theme,
         })
         .eq("business_id", business.id);
       if (setErr) {
@@ -105,7 +247,7 @@ export function BookingPageBuilderClient({
       }
 
       setSlug(cleanSlug);
-      toast.success("Booking page updated!");
+      toast.success("Booking page theme & settings saved!");
       router.refresh();
     } finally {
       setSaving(false);
@@ -141,8 +283,22 @@ export function BookingPageBuilderClient({
     setQuestions((prev) => prev.filter((q) => q.id !== id));
   }
 
+  const headerTextColor = theme.enableHeaderAccent
+    ? getContrastText(theme.accentColor)
+    : theme.textColor;
+  const headerMutedColor = theme.enableHeaderAccent
+    ? hexToRgba(headerTextColor, 0.85)
+    : theme.mutedTextColor;
+  const primaryBtnText = getContrastText(theme.primaryColor);
+  const accentText = getContrastText(theme.accentColor);
+
   return (
     <div className="space-y-6">
+      {googleFontsUrl && (
+        // eslint-disable-next-line @next/next/no-page-custom-font
+        <link rel="stylesheet" href={googleFontsUrl} />
+      )}
+
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <RollingText
@@ -152,7 +308,7 @@ export function BookingPageBuilderClient({
             className="font-heading text-2xl font-extrabold text-[#17251B]"
           />
           <p className="text-sm text-[#69766B]">
-            Customize your public booking experience, policies, FAQs, and intake questions.
+            Customize your public booking colors, typography, layout branding, policies, and FAQs.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -187,12 +343,33 @@ export function BookingPageBuilderClient({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
+        <div className="space-y-6 lg:col-span-7">
+          {/* Branding, Header Toggle & Full Color Palette */}
           <Card>
-            <CardHeader>
-              <CardTitle>Branding &amp; Publishing</CardTitle>
-              <CardDescription>URL, colors, description, and live status</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Palette className="h-4 w-4 text-[#245C35]" />
+                  Branding &amp; Color Palette
+                </CardTitle>
+                <CardDescription>
+                  Applied automatically across headers, buttons, cards, borders, icons, and progress steps
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setTheme((prev) => ({
+                    ...DEFAULT_BOOKING_THEME,
+                    typography: prev.typography,
+                  }))
+                }
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset Colors
+              </Button>
             </CardHeader>
             <CardContent className="space-y-4">
               <label className="flex items-center justify-between rounded-[10px] border border-[#A9D48F] bg-[#EAF2E6]/60 p-3.5 cursor-pointer">
@@ -226,37 +403,93 @@ export function BookingPageBuilderClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Header Accent Color</Label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={accentColor}
-                      onChange={(e) => setAccentColor(e.target.value)}
-                      className="h-10 w-12 cursor-pointer rounded border border-[#E3E9E1]"
-                    />
-                    <Input
-                      value={accentColor}
-                      onChange={(e) => setAccentColor(e.target.value)}
-                    />
+              {/* Enable Header Accent Color Toggle */}
+              <div className="rounded-[10px] border border-[#E3E9E1] bg-[#F7F9F6] p-3.5 space-y-3">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <p className="text-sm font-semibold text-[#17251B]">
+                      Enable Header Accent Color
+                    </p>
+                    <p className="text-xs text-[#69766B]">
+                      Turn off for a clean transparent header that blends with your page background.
+                    </p>
                   </div>
-                </div>
-                <div>
-                  <Label>Primary Button Color</Label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={primaryColor}
-                      onChange={(e) => setPrimaryColor(e.target.value)}
-                      className="h-10 w-12 cursor-pointer rounded border border-[#E3E9E1]"
-                    />
-                    <Input
-                      value={primaryColor}
-                      onChange={(e) => setPrimaryColor(e.target.value)}
-                    />
-                  </div>
-                </div>
+                  <input
+                    type="checkbox"
+                    checked={theme.enableHeaderAccent}
+                    onChange={(e) =>
+                      setTheme((prev) => ({
+                        ...prev,
+                        enableHeaderAccent: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-[#245C35]"
+                  />
+                </label>
+
+                {theme.enableHeaderAccent && (
+                  <ColorPickerField
+                    label="Header Accent Color"
+                    value={theme.accentColor}
+                    onChange={(val) =>
+                      setTheme((prev) => ({ ...prev, accentColor: val }))
+                    }
+                  />
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <ColorPickerField
+                  label="Primary Button & Highlight"
+                  value={theme.primaryColor}
+                  onChange={(val) =>
+                    setTheme((prev) => ({ ...prev, primaryColor: val }))
+                  }
+                />
+                {!theme.enableHeaderAccent && (
+                  <ColorPickerField
+                    label="Brand Emphasis & Active Step"
+                    value={theme.accentColor}
+                    onChange={(val) =>
+                      setTheme((prev) => ({ ...prev, accentColor: val }))
+                    }
+                  />
+                )}
+                <ColorPickerField
+                  label="Page Background"
+                  value={theme.pageBgColor}
+                  onChange={(val) =>
+                    setTheme((prev) => ({ ...prev, pageBgColor: val }))
+                  }
+                />
+                <ColorPickerField
+                  label="Card & Surface Background"
+                  value={theme.surfaceColor}
+                  onChange={(val) =>
+                    setTheme((prev) => ({ ...prev, surfaceColor: val }))
+                  }
+                />
+                <ColorPickerField
+                  label="Borders & Dividers"
+                  value={theme.borderColor}
+                  onChange={(val) =>
+                    setTheme((prev) => ({ ...prev, borderColor: val }))
+                  }
+                />
+                <ColorPickerField
+                  label="Primary Text Color"
+                  value={theme.textColor}
+                  onChange={(val) =>
+                    setTheme((prev) => ({ ...prev, textColor: val }))
+                  }
+                />
+                <ColorPickerField
+                  label="Secondary / Muted Text"
+                  value={theme.mutedTextColor}
+                  onChange={(val) =>
+                    setTheme((prev) => ({ ...prev, mutedTextColor: val }))
+                  }
+                />
               </div>
 
               <ImageUploadField
@@ -288,7 +521,250 @@ export function BookingPageBuilderClient({
                 maxWidthPx={1600}
                 helperText="Optional hero banner photo behind your headline."
               />
+            </CardContent>
+          </Card>
 
+          {/* Typography & Text Styling */}
+          <Card>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Type className="h-4 w-4 text-[#245C35]" />
+                  Typography &amp; Text Styling
+                </CardTitle>
+                <CardDescription>
+                  Set global typography defaults or override individual elements independently
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={resetActiveTextSpec}
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset{" "}
+                {typographyTarget === "global" ? "Global" : "Element"}
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Target Selector */}
+              <div className="space-y-2">
+                <Label>Customize Element</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTypographyTarget("global")}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      typographyTarget === "global"
+                        ? "bg-[#245C35] text-white"
+                        : "border border-[#E3E9E1] bg-[#F7F9F6] text-[#17251B] hover:border-[#78B957]"
+                    }`}
+                  >
+                    Global Defaults
+                  </button>
+                  {TYPOGRAPHY_ELEMENT_META.map((item) => {
+                    const hasOverride =
+                      Object.keys(theme.typography.elements[item.key] || {}).length > 0;
+                    const active = typographyTarget === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setTypographyTarget(item.key)}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#245C35] text-white font-semibold"
+                            : "border border-[#E3E9E1] bg-white text-[#69766B] hover:border-[#78B957] hover:text-[#17251B]"
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        {hasOverride && (
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              active ? "bg-[#A9D48F]" : "bg-[#78B957]"
+                            }`}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-[#69766B]">
+                  {typographyTarget === "global"
+                    ? "Global defaults apply across the entire booking page unless overridden on a specific element."
+                    : TYPOGRAPHY_ELEMENT_META.find((m) => m.key === typographyTarget)
+                        ?.description}
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label>Font Family</Label>
+                  <Select
+                    value={activeTextSpec.fontFamily || ""}
+                    onChange={(e) =>
+                      updateActiveTextSpec({
+                        fontFamily: e.target.value || undefined,
+                      })
+                    }
+                  >
+                    {FONT_FAMILY_OPTIONS.map((f) => (
+                      <option key={f.label} value={f.value}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div>
+                  <Label>Font Size</Label>
+                  <Select
+                    value={activeTextSpec.fontSize || ""}
+                    onChange={(e) =>
+                      updateActiveTextSpec({
+                        fontSize: e.target.value || undefined,
+                      })
+                    }
+                  >
+                    {FONT_SIZE_OPTIONS.map((s) => (
+                      <option key={s.label} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div>
+                  <Label>Font Weight</Label>
+                  <Select
+                    value={activeTextSpec.fontWeight || ""}
+                    onChange={(e) =>
+                      updateActiveTextSpec({
+                        fontWeight: e.target.value || undefined,
+                      })
+                    }
+                  >
+                    {FONT_WEIGHT_OPTIONS.map((w) => (
+                      <option key={w.label} value={w.value}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div>
+                  <Label>Letter Spacing</Label>
+                  <Select
+                    value={activeTextSpec.letterSpacing || ""}
+                    onChange={(e) =>
+                      updateActiveTextSpec({
+                        letterSpacing: e.target.value || undefined,
+                      })
+                    }
+                  >
+                    {LETTER_SPACING_OPTIONS.map((ls) => (
+                      <option key={ls.label} value={ls.value}>
+                        {ls.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <ColorPickerField
+                  label="Text Color Override"
+                  value={activeTextSpec.color || ""}
+                  onChange={(val) =>
+                    updateActiveTextSpec({ color: val || undefined })
+                  }
+                  allowClear
+                />
+
+                <div>
+                  <Label>Style &amp; Alignment</Label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-[8px] border border-[#E3E9E1] bg-white p-0.5">
+                      <button
+                        type="button"
+                        title="Bold"
+                        onClick={() =>
+                          updateActiveTextSpec({
+                            bold: activeTextSpec.bold ? undefined : true,
+                          })
+                        }
+                        className={`flex h-9 w-9 items-center justify-center rounded-[6px] transition-colors cursor-pointer ${
+                          activeTextSpec.bold
+                            ? "bg-[#245C35] text-white"
+                            : "text-[#69766B] hover:text-[#17251B]"
+                        }`}
+                      >
+                        <Bold className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Italic"
+                        onClick={() =>
+                          updateActiveTextSpec({
+                            italic: activeTextSpec.italic ? undefined : true,
+                          })
+                        }
+                        className={`flex h-9 w-9 items-center justify-center rounded-[6px] transition-colors cursor-pointer ${
+                          activeTextSpec.italic
+                            ? "bg-[#245C35] text-white"
+                            : "text-[#69766B] hover:text-[#17251B]"
+                        }`}
+                      >
+                        <Italic className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="inline-flex rounded-[8px] border border-[#E3E9E1] bg-white p-0.5">
+                      {(
+                        [
+                          { value: "left", icon: AlignLeft, label: "Align Left" },
+                          { value: "center", icon: AlignCenter, label: "Align Center" },
+                          { value: "right", icon: AlignRight, label: "Align Right" },
+                        ] as Array<{
+                          value: TextAlignOption;
+                          icon: typeof AlignLeft;
+                          label: string;
+                        }>
+                      ).map((opt) => {
+                        const Icon = opt.icon;
+                        const selected = activeTextSpec.align === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            title={opt.label}
+                            onClick={() =>
+                              updateActiveTextSpec({
+                                align: selected ? undefined : opt.value,
+                              })
+                            }
+                            className={`flex h-9 w-9 items-center justify-center rounded-[6px] transition-colors cursor-pointer ${
+                              selected
+                                ? "bg-[#245C35] text-white"
+                                : "text-[#69766B] hover:text-[#17251B]"
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Content & Policies */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Content &amp; Policies</CardTitle>
+              <CardDescription>Description, booking instructions, and cancellation terms</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div>
                 <Label>Public Description</Label>
                 <Textarea
@@ -501,48 +977,293 @@ export function BookingPageBuilderClient({
           </Card>
         </div>
 
-        {/* Live Preview */}
-        <Card className="h-fit sticky top-20">
-          <CardHeader>
+        {/* Live Preview Column */}
+        <Card className="h-fit sticky top-20 lg:col-span-5">
+          <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-[#245C35]" /> Live Preview
             </CardTitle>
-            <CardDescription>{publicUrl}</CardDescription>
+            <CardDescription className="truncate">{publicUrl}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-[12px] border border-[#E3E9E1] bg-[#F7F9F6]">
+            <div
+              className="overflow-hidden rounded-[12px] border"
+              style={{
+                backgroundColor: theme.pageBgColor,
+                borderColor: theme.borderColor,
+                color: theme.textColor,
+              }}
+            >
+              {/* Preview Header */}
               <div
-                className="p-5 text-white"
-                style={{ backgroundColor: accentColor }}
+                className="relative overflow-hidden p-5 border-b"
+                style={{
+                  backgroundColor: theme.enableHeaderAccent
+                    ? theme.accentColor
+                    : "transparent",
+                  borderColor: theme.borderColor,
+                  color: headerTextColor,
+                }}
               >
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold">
-                  {business.category}
-                </span>
-                <h3 className="mt-2 font-heading text-lg font-extrabold">
-                  {business.name}
-                </h3>
-                <p className="mt-1 text-xs text-white/85">
-                  {description || "Your business description appears here."}
-                </p>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="rounded-lg border border-[#E3E9E1] bg-white p-3.5">
-                  <p className="text-xs font-bold text-[#17251B]">Select a service</p>
-                  <p className="mt-1 text-[11px] text-[#69766B]">
-                    Customers browse your active services, select a specialist, and pick real-time open slots.
-                  </p>
-                  <div
-                    className="mt-3 inline-block rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    Book Appointment
+                {coverUrl && (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={coverUrl}
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+                    />
+                  </>
+                )}
+                <div className="relative z-10 flex items-start gap-3">
+                  {logoUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={logoUrl}
+                      alt={business.name}
+                      className="h-10 w-10 shrink-0 rounded-[9px] border bg-white object-cover p-0.5"
+                      style={{ borderColor: theme.borderColor }}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <span
+                      className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                      style={{
+                        backgroundColor: theme.enableHeaderAccent
+                          ? hexToRgba(headerTextColor, 0.16)
+                          : hexToRgba(theme.primaryColor, 0.16),
+                        color: theme.enableHeaderAccent
+                          ? headerTextColor
+                          : theme.accentColor,
+                      }}
+                    >
+                      {business.category}
+                    </span>
+                    <h3
+                      className="mt-1.5 font-heading text-lg font-extrabold leading-tight"
+                      style={resolveElementTextStyle(theme, "headings", headerTextColor)}
+                    >
+                      {business.name}
+                    </h3>
+                    <p
+                      className="mt-1 text-xs leading-relaxed"
+                      style={resolveElementTextStyle(
+                        theme,
+                        "descriptions",
+                        headerMutedColor
+                      )}
+                    >
+                      {description || "Your business description appears here."}
+                    </p>
                   </div>
                 </div>
+              </div>
+
+              <div className="p-4 space-y-3.5">
+                {/* Preview 5-Step Progress Indicator */}
+                <div
+                  className="rounded-[10px] border px-2.5 py-3"
+                  style={{
+                    backgroundColor: theme.surfaceColor,
+                    borderColor: theme.borderColor,
+                  }}
+                >
+                  <div className="grid grid-cols-5 gap-1 text-center">
+                    {["Service", "Staff", "Time", "Info", "Review"].map((lbl, idx) => {
+                      const done = idx === 0;
+                      const active = idx === 1;
+                      return (
+                        <div key={lbl} className="flex flex-col items-center">
+                          <div
+                            className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold"
+                            style={
+                              active
+                                ? {
+                                    backgroundColor: theme.accentColor,
+                                    color: accentText,
+                                    boxShadow: `0 0 0 3px ${hexToRgba(theme.primaryColor, 0.22)}`,
+                                  }
+                                : done
+                                ? {
+                                    backgroundColor: theme.primaryColor,
+                                    color: primaryBtnText,
+                                  }
+                                : {
+                                    backgroundColor: theme.surfaceColor,
+                                    border: `1.5px solid ${theme.borderColor}`,
+                                    color: theme.mutedTextColor,
+                                  }
+                            }
+                          >
+                            {done ? <Check className="h-3 w-3" /> : idx + 1}
+                          </div>
+                          <span
+                            className="mt-1 text-[9px] font-semibold"
+                            style={resolveElementTextStyle(
+                              theme,
+                              "progressLabels",
+                              active
+                                ? theme.textColor
+                                : done
+                                ? theme.accentColor
+                                : theme.mutedTextColor
+                            )}
+                          >
+                            {lbl}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Preview 16:9 Service Card */}
+                <div
+                  className="overflow-hidden rounded-[11px] border-2"
+                  style={{
+                    backgroundColor: theme.surfaceColor,
+                    borderColor: theme.primaryColor,
+                    boxShadow: `0 8px 20px -8px ${hexToRgba(theme.accentColor, 0.22)}`,
+                  }}
+                >
+                  <div
+                    className="aspect-video w-full flex items-center justify-center text-[11px] font-medium border-b"
+                    style={{
+                      backgroundColor: hexToRgba(theme.primaryColor, 0.12),
+                      borderColor: theme.borderColor,
+                      color: theme.accentColor,
+                    }}
+                  >
+                    16:9 Service Photo
+                  </div>
+                  <div className="p-3.5 space-y-2">
+                    <p
+                      className="font-heading text-sm font-bold"
+                      style={resolveElementTextStyle(theme, "serviceNames", theme.textColor)}
+                    >
+                      Signature Consultation
+                    </p>
+                    <p
+                      className="text-[11px] leading-relaxed"
+                      style={resolveElementTextStyle(
+                        theme,
+                        "descriptions",
+                        theme.mutedTextColor
+                      )}
+                    >
+                      Personalized 60-minute session tailored to your goals.
+                    </p>
+                    <div className="flex items-center gap-1.5 text-[10px]">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium"
+                        style={{
+                          backgroundColor: hexToRgba(theme.primaryColor, 0.14),
+                          color: theme.textColor,
+                        }}
+                      >
+                        <Clock className="h-3 w-3" style={{ color: theme.accentColor }} />
+                        60 min
+                      </span>
+                    </div>
+                    <div
+                      className="flex items-center justify-between border-t pt-2.5"
+                      style={{ borderColor: theme.borderColor }}
+                    >
+                      <span
+                        className="font-heading text-base font-extrabold"
+                        style={resolveElementTextStyle(theme, "prices", theme.accentColor)}
+                      >
+                        $50.00
+                      </span>
+                      <span
+                        className="inline-flex items-center rounded-[7px] px-3 py-1.5 text-[11px] font-semibold"
+                        style={{
+                          backgroundColor: theme.primaryColor,
+                          color: primaryBtnText,
+                          ...resolveElementTextStyle(theme, "buttons", primaryBtnText),
+                        }}
+                      >
+                        Select →
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preview Operating Hours, Instructions & FAQs */}
+                <div
+                  className="rounded-[10px] border p-3 space-y-1.5"
+                  style={{
+                    backgroundColor: theme.surfaceColor,
+                    borderColor: theme.borderColor,
+                  }}
+                >
+                  <p
+                    className="flex items-center gap-1.5 text-xs font-bold"
+                    style={resolveElementTextStyle(theme, "operatingHours", theme.textColor)}
+                  >
+                    <CalendarIcon
+                      className="h-3.5 w-3.5"
+                      style={{ color: theme.accentColor }}
+                    />
+                    Operating Hours
+                  </p>
+                  <div
+                    className="flex justify-between text-[11px]"
+                    style={resolveElementTextStyle(
+                      theme,
+                      "operatingHours",
+                      theme.mutedTextColor
+                    )}
+                  >
+                    <span>Mon – Fri</span>
+                    <span>09:00 – 17:00</span>
+                  </div>
+                </div>
+
                 {instructions && (
-                  <div className="rounded-lg border border-[#E3E9E1] bg-white p-3 text-[11px] text-[#69766B]">
-                    <strong className="text-[#17251B]">Instructions:</strong> {instructions}
+                  <div
+                    className="rounded-[10px] border p-3 text-[11px]"
+                    style={{
+                      backgroundColor: theme.surfaceColor,
+                      borderColor: theme.borderColor,
+                      ...resolveElementTextStyle(
+                        theme,
+                        "bookingInstructions",
+                        theme.mutedTextColor
+                      ),
+                    }}
+                  >
+                    <strong style={{ color: theme.textColor }}>Instructions:</strong>{" "}
+                    {instructions}
                   </div>
                 )}
+
+                {faqs.filter((f) => f.question.trim()).length > 0 && (
+                  <div
+                    className="rounded-[10px] border p-3 text-[11px] space-y-1"
+                    style={{
+                      backgroundColor: theme.surfaceColor,
+                      borderColor: theme.borderColor,
+                      ...resolveElementTextStyle(theme, "faqs", theme.mutedTextColor),
+                    }}
+                  >
+                    <p className="font-bold" style={{ color: theme.textColor }}>
+                      {faqs.find((f) => f.question.trim())?.question}
+                    </p>
+                    <p>{faqs.find((f) => f.question.trim())?.answer}</p>
+                  </div>
+                )}
+
+                <p
+                  className="pt-1 text-center text-[10px]"
+                  style={resolveElementTextStyle(
+                    theme,
+                    "footerText",
+                    theme.mutedTextColor
+                  )}
+                >
+                  Powered by <strong>booq</strong>
+                </p>
               </div>
             </div>
           </CardContent>

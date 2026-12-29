@@ -33,6 +33,13 @@ import {
   formatServiceDuration,
   generateIcsContent,
 } from "@/lib/utils";
+import {
+  getBookingThemeGoogleFontsUrl,
+  getContrastText,
+  hexToRgba,
+  resolveBookingTheme,
+  resolveElementTextStyle,
+} from "@/lib/booking-theme";
 import type { AvailableSlot } from "@/lib/availability";
 
 interface PublicBookingFlowProps {
@@ -262,12 +269,100 @@ export function PublicBookingFlow({
     ? settings.faqs
     : [];
 
+  const theme = useMemo(
+    () => resolveBookingTheme(business, settings),
+    [business, settings]
+  );
+  const googleFontsUrl = useMemo(
+    () => getBookingThemeGoogleFontsUrl(theme),
+    [theme]
+  );
+
+  const primaryBtnText = getContrastText(theme.primaryColor);
+  const accentText = getContrastText(theme.accentColor);
+  const headerTextColor = theme.enableHeaderAccent
+    ? accentText
+    : theme.textColor;
+  const headerMutedColor = theme.enableHeaderAccent
+    ? hexToRgba(headerTextColor, 0.85)
+    : theme.mutedTextColor;
+
+  const headingStyle = resolveElementTextStyle(theme, "headings", theme.textColor);
+  const heroHeadingStyle = resolveElementTextStyle(
+    theme,
+    "headings",
+    headerTextColor
+  );
+  const serviceNameStyle = resolveElementTextStyle(
+    theme,
+    "serviceNames",
+    theme.textColor
+  );
+  const descStyle = resolveElementTextStyle(
+    theme,
+    "descriptions",
+    theme.mutedTextColor
+  );
+  const heroDescStyle = resolveElementTextStyle(
+    theme,
+    "descriptions",
+    headerMutedColor
+  );
+  const priceStyle = resolveElementTextStyle(theme, "prices", theme.accentColor);
+  const buttonTextStyle = resolveElementTextStyle(
+    theme,
+    "buttons",
+    primaryBtnText
+  );
+  const hoursStyle = resolveElementTextStyle(
+    theme,
+    "operatingHours",
+    theme.mutedTextColor
+  );
+  const hoursTitleStyle = resolveElementTextStyle(
+    theme,
+    "operatingHours",
+    theme.textColor
+  );
+  const instructionsStyle = resolveElementTextStyle(
+    theme,
+    "bookingInstructions",
+    theme.mutedTextColor
+  );
+  const faqStyle = resolveElementTextStyle(theme, "faqs", theme.mutedTextColor);
+  const faqTitleStyle = resolveElementTextStyle(theme, "faqs", theme.textColor);
+  const footerStyle = resolveElementTextStyle(
+    theme,
+    "footerText",
+    theme.mutedTextColor
+  );
+
+  const cardSurfaceStyle = {
+    backgroundColor: theme.surfaceColor,
+    borderColor: theme.borderColor,
+    color: theme.textColor,
+  };
+
   return (
-    <div className="min-h-screen bg-[#F7F9F6]">
+    <div
+      className="min-h-screen transition-colors duration-200"
+      style={{ backgroundColor: theme.pageBgColor, color: theme.textColor }}
+    >
+      {googleFontsUrl && (
+        // eslint-disable-next-line @next/next/no-page-custom-font
+        <link rel="stylesheet" href={googleFontsUrl} />
+      )}
+
       {/* Business Header Banner */}
       <header
-        className="relative overflow-hidden border-b border-[#E3E9E1] text-white"
-        style={{ backgroundColor: business.brand_accent_color || "#245C35" }}
+        className="relative overflow-hidden border-b transition-colors duration-200"
+        style={{
+          backgroundColor: theme.enableHeaderAccent
+            ? theme.accentColor
+            : "transparent",
+          borderColor: theme.borderColor,
+          color: headerTextColor,
+        }}
       >
         {business.cover_url && (
           <>
@@ -277,7 +372,9 @@ export function PublicBookingFlow({
               alt=""
               className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/25 to-transparent" />
+            {theme.enableHeaderAccent && (
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/25 to-transparent" />
+            )}
           </>
         )}
         <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-6">
@@ -288,22 +385,46 @@ export function PublicBookingFlow({
                 <img
                   src={business.logo_url}
                   alt={business.name}
-                  className="h-14 w-14 shrink-0 rounded-[12px] border border-white/20 bg-white object-cover p-1 shadow-xs"
+                  className="h-14 w-14 shrink-0 rounded-[12px] border bg-white object-cover p-1 shadow-xs"
+                  style={{
+                    borderColor: theme.enableHeaderAccent
+                      ? "rgba(255,255,255,0.25)"
+                      : theme.borderColor,
+                  }}
                 />
               )}
               <div className="min-w-0">
-              <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-[#EAF2E6]">
+              <span
+                className="inline-block rounded-full px-3 py-1 text-xs font-semibold"
+                style={{
+                  backgroundColor: theme.enableHeaderAccent
+                    ? hexToRgba(headerTextColor, 0.16)
+                    : hexToRgba(theme.primaryColor, 0.16),
+                  color: theme.enableHeaderAccent
+                    ? headerTextColor
+                    : theme.accentColor,
+                }}
+              >
                 {websiteConfig?.hero?.badge || business.category}
               </span>
-              <h1 className="mt-2 font-heading text-2xl font-extrabold sm:text-3xl">
+              <h1
+                className="mt-2 font-heading text-2xl font-extrabold sm:text-3xl"
+                style={heroHeadingStyle}
+              >
                 {websiteConfig?.hero?.headline || business.name}
               </h1>
               {(websiteConfig?.hero?.subheadline || business.description) && (
-                <p className="mt-1.5 max-w-2xl text-sm text-white/85">
+                <p
+                  className="mt-1.5 max-w-2xl text-sm"
+                  style={heroDescStyle}
+                >
                   {websiteConfig?.hero?.subheadline || business.description}
                 </p>
               )}
-              <div className="mt-3 flex flex-wrap gap-4 text-xs text-white/80">
+              <div
+                className="mt-3 flex flex-wrap gap-4 text-xs"
+                style={{ color: headerMutedColor }}
+              >
                 {business.address && (
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5" /> {business.address}
@@ -324,7 +445,20 @@ export function PublicBookingFlow({
             </div>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/90 hover:bg-white/20"
+              className="inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-xs transition-opacity hover:opacity-90"
+              style={{
+                backgroundColor: theme.enableHeaderAccent
+                  ? hexToRgba(headerTextColor, 0.14)
+                  : theme.surfaceColor,
+                border: theme.enableHeaderAccent
+                  ? "none"
+                  : `1px solid ${theme.borderColor}`,
+                ...resolveElementTextStyle(
+                  theme,
+                  "footerText",
+                  headerTextColor
+                ),
+              }}
             >
               <span>Powered by</span>
               <strong className="font-heading">booq</strong>
@@ -360,18 +494,23 @@ export function PublicBookingFlow({
               return (
                 <nav
                   aria-label="Booking progress"
-                  className="mb-6 rounded-[14px] border border-[#E3E9E1] bg-white px-3 py-4 sm:px-6 shadow-xs"
+                  className="mb-6 rounded-[14px] border px-3 py-4 sm:px-6 shadow-xs"
+                  style={cardSurfaceStyle}
                 >
                   <div className="relative">
                     {/* Background Track Line */}
                     <div
-                      className="pointer-events-none absolute top-3.5 sm:top-4 left-[10%] right-[10%] h-[2px] rounded-full bg-[#E3E9E1]"
+                      className="pointer-events-none absolute top-3.5 sm:top-4 left-[10%] right-[10%] h-[2px] rounded-full"
+                      style={{ backgroundColor: theme.borderColor }}
                       aria-hidden="true"
                     >
                       {/* Animated Active Progress Line */}
                       <div
-                        className="h-full rounded-full bg-[#78B957] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                        style={{ width: `${progressPct}%` }}
+                        className="h-full rounded-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{
+                          width: `${progressPct}%`,
+                          backgroundColor: theme.primaryColor,
+                        }}
                       />
                     </div>
 
@@ -386,13 +525,27 @@ export function PublicBookingFlow({
                               disabled={!isCompleted}
                               onClick={() => isCompleted && setStep(s.id)}
                               aria-current={isCurrent ? "step" : undefined}
-                              className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 ${
+                              style={
                                 isCurrent
-                                  ? "bg-[#245C35] text-white ring-4 ring-[#EAF2E6] shadow-xs"
+                                  ? {
+                                      backgroundColor: theme.accentColor,
+                                      color: accentText,
+                                      boxShadow: `0 0 0 4px ${hexToRgba(theme.primaryColor, 0.22)}`,
+                                    }
                                   : isCompleted
-                                  ? "bg-[#78B957] text-white hover:bg-[#245C35] cursor-pointer"
-                                  : "border-2 border-[#E3E9E1] bg-white text-[#69766B]"
-                              } ${!isCompleted ? "cursor-default" : ""}`}
+                                  ? {
+                                      backgroundColor: theme.primaryColor,
+                                      color: primaryBtnText,
+                                    }
+                                  : {
+                                      backgroundColor: theme.surfaceColor,
+                                      border: `2px solid ${theme.borderColor}`,
+                                      color: theme.mutedTextColor,
+                                    }
+                              }
+                              className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 ${
+                                isCompleted ? "cursor-pointer hover:opacity-90" : "cursor-default"
+                              }`}
                             >
                               {isCompleted ? (
                                 <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[2.75]" />
@@ -403,11 +556,20 @@ export function PublicBookingFlow({
                             <span
                               className={`mt-2 text-[10px] sm:text-xs leading-tight transition-colors duration-200 ${
                                 isCurrent
-                                  ? "font-bold text-[#17251B]"
+                                  ? "font-bold"
                                   : isCompleted
-                                  ? "font-semibold text-[#245C35]"
-                                  : "font-medium text-[#69766B]"
+                                  ? "font-semibold"
+                                  : "font-medium"
                               }`}
+                              style={resolveElementTextStyle(
+                                theme,
+                                "progressLabels",
+                                isCurrent
+                                  ? theme.textColor
+                                  : isCompleted
+                                  ? theme.accentColor
+                                  : theme.mutedTextColor
+                              )}
                             >
                               <span className="hidden sm:inline">{s.label}</span>
                               <span className="sm:hidden">{s.shortLabel}</span>
@@ -421,17 +583,23 @@ export function PublicBookingFlow({
               );
             })()}
 
-            <Card>
+            <Card style={cardSurfaceStyle}>
               <CardContent className="p-6">
                 {/* STEP 1: Choose Service */}
                 {step === 1 && (
                   <div className="space-y-5">
-                    <h2 className="font-heading text-xl font-bold text-[#17251B]">
+                    <h2
+                      className="font-heading text-xl font-bold"
+                      style={headingStyle}
+                    >
                       Select a service
                     </h2>
 
                     {services.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-[#69766B]">
+                      <p
+                        className="py-8 text-center text-sm"
+                        style={descStyle}
+                      >
                         No services are currently available for online booking.
                       </p>
                     ) : (() => {
@@ -440,7 +608,13 @@ export function PublicBookingFlow({
                       const renderCardInner = (svc: any, isActive: boolean) => (
                         <>
                           {svc.image_url && (
-                            <div className="aspect-video w-full overflow-hidden bg-[#F7F9F6] border-b border-[#E3E9E1]">
+                            <div
+                              className="aspect-video w-full overflow-hidden border-b"
+                              style={{
+                                backgroundColor: theme.pageBgColor,
+                                borderColor: theme.borderColor,
+                              }}
+                            >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={svc.image_url}
@@ -457,31 +631,66 @@ export function PublicBookingFlow({
 
                           <div className="p-4 sm:p-5 space-y-3">
                             <div className="space-y-1">
-                              <h3 className="font-heading text-base sm:text-lg font-bold text-[#17251B] leading-snug break-words">
+                              <h3
+                                className="font-heading text-base sm:text-lg font-bold leading-snug break-words"
+                                style={serviceNameStyle}
+                              >
                                 {svc.name}
                               </h3>
                               {svc.description && (
-                                <p className="text-xs sm:text-sm leading-relaxed text-[#69766B] line-clamp-3">
+                                <p
+                                  className="text-xs sm:text-sm leading-relaxed line-clamp-3"
+                                  style={descStyle}
+                                >
                                   {svc.description}
                                 </p>
                               )}
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-[#69766B]">
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#F0F4EE] px-2.5 py-1 font-medium text-[#17251B]">
-                                <Clock className="h-3.5 w-3.5 text-[#245C35]" />
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium"
+                                style={{
+                                  backgroundColor: hexToRgba(theme.primaryColor, 0.14),
+                                  color: theme.textColor,
+                                }}
+                              >
+                                <Clock
+                                  className="h-3.5 w-3.5"
+                                  style={{ color: theme.accentColor }}
+                                />
                                 {formatServiceDuration(svc)}
                               </span>
-                              <span className="inline-flex items-center rounded-full bg-[#F7F9F6] border border-[#E3E9E1] px-2.5 py-1 capitalize">
+                              <span
+                                className="inline-flex items-center rounded-full border px-2.5 py-1 capitalize"
+                                style={{
+                                  backgroundColor: theme.pageBgColor,
+                                  borderColor: theme.borderColor,
+                                  color: theme.mutedTextColor,
+                                }}
+                              >
                                 {String(svc.service_type).replace("_", " ")}
                               </span>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 border-t border-[#E3E9E1] pt-3">
-                              <p className="font-heading text-lg sm:text-xl font-extrabold text-[#245C35]">
+                            <div
+                              className="flex items-center justify-between gap-3 border-t pt-3"
+                              style={{ borderColor: theme.borderColor }}
+                            >
+                              <p
+                                className="font-heading text-lg sm:text-xl font-extrabold"
+                                style={priceStyle}
+                              >
                                 {formatCurrency(svc.price_cents, svc.currency)}
                               </p>
-                              <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#78B957] px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors group-hover:bg-[#659F49]">
+                              <span
+                                className="inline-flex items-center gap-1.5 rounded-[8px] px-4 py-2 text-xs sm:text-sm font-semibold transition-opacity group-hover:opacity-90"
+                                style={{
+                                  backgroundColor: theme.primaryColor,
+                                  color: primaryBtnText,
+                                  ...buttonTextStyle,
+                                }}
+                              >
                                 Select <ArrowRight className="h-3.5 w-3.5" />
                               </span>
                             </div>
@@ -503,7 +712,12 @@ export function PublicBookingFlow({
                                   selectServiceItem(onlySvc);
                                 }
                               }}
-                              className="group mx-auto w-full max-w-[336px] overflow-hidden rounded-[14px] border-2 border-[#78B957] bg-white text-left shadow-[0_14px_34px_-10px_rgba(36,92,53,0.2),0_0_0_3px_rgba(120,185,87,0.12)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-10px_rgba(36,92,53,0.26),0_0_0_4px_rgba(120,185,87,0.18)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#78B957]"
+                              style={{
+                                backgroundColor: theme.surfaceColor,
+                                borderColor: theme.primaryColor,
+                                boxShadow: `0 14px 34px -10px ${hexToRgba(theme.accentColor, 0.22)}, 0 0 0 3px ${hexToRgba(theme.primaryColor, 0.14)}`,
+                              }}
+                              className="group mx-auto w-full max-w-[336px] overflow-hidden rounded-[14px] border-2 text-left transition-all duration-300 ease-out hover:-translate-y-0.5 cursor-pointer focus:outline-none"
                             >
                               {renderCardInner(onlySvc, true)}
                             </div>
@@ -592,13 +806,20 @@ export function PublicBookingFlow({
                                   }}
                                   style={{
                                     transform: `translate(-50%, -50%) translateX(${translateX}px) scale(${scale})`,
+                                    backgroundColor: theme.surfaceColor,
+                                    borderColor: isActive
+                                      ? theme.primaryColor
+                                      : theme.borderColor,
+                                    boxShadow: isActive
+                                      ? `0 14px 34px -10px ${hexToRgba(theme.accentColor, 0.22)}, 0 0 0 3px ${hexToRgba(theme.primaryColor, 0.14)}`
+                                      : undefined,
                                   }}
-                                  className={`group absolute top-1/2 left-1/2 w-[92%] max-w-[336px] sm:w-[336px] overflow-hidden rounded-[14px] bg-white text-left transition-[transform,opacity,box-shadow,border-color] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#78B957] ${
+                                  className={`group absolute top-1/2 left-1/2 w-[92%] max-w-[336px] sm:w-[336px] overflow-hidden rounded-[14px] text-left transition-[transform,opacity,box-shadow,border-color] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform focus:outline-none ${
                                     isActive
-                                      ? "z-20 opacity-100 border-2 border-[#78B957] shadow-[0_14px_34px_-10px_rgba(36,92,53,0.22),0_0_0_3px_rgba(120,185,87,0.12)] hover:shadow-[0_18px_40px_-10px_rgba(36,92,53,0.28),0_0_0_4px_rgba(120,185,87,0.18)] cursor-pointer"
+                                      ? "z-20 opacity-100 border-2 cursor-pointer"
                                       : isNeighbor
-                                      ? "z-10 opacity-0 pointer-events-none sm:opacity-40 sm:pointer-events-auto sm:hover:opacity-65 border border-[#E3E9E1] shadow-xs cursor-pointer"
-                                      : "z-0 opacity-0 pointer-events-none border border-[#E3E9E1]"
+                                      ? "z-10 opacity-0 pointer-events-none sm:opacity-40 sm:pointer-events-auto sm:hover:opacity-65 border shadow-xs cursor-pointer"
+                                      : "z-0 opacity-0 pointer-events-none border"
                                   }`}
                                 >
                                   {renderCardInner(svc, isActive)}
@@ -613,7 +834,12 @@ export function PublicBookingFlow({
                               type="button"
                               onClick={goToPrevService}
                               aria-label="Previous service"
-                              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E3E9E1] bg-white text-[#17251B] shadow-xs transition-all duration-200 hover:border-[#78B957] hover:bg-[#F7F9F6] hover:text-[#245C35] active:scale-95 cursor-pointer"
+                              style={{
+                                backgroundColor: theme.surfaceColor,
+                                borderColor: theme.borderColor,
+                                color: theme.textColor,
+                              }}
+                              className="flex h-10 w-10 items-center justify-center rounded-full border shadow-xs transition-all duration-200 hover:opacity-85 active:scale-95 cursor-pointer"
                             >
                               <ChevronLeft className="h-4 w-4" />
                             </button>
@@ -625,10 +851,14 @@ export function PublicBookingFlow({
                                   type="button"
                                   onClick={() => setActiveServiceIdx(idx)}
                                   aria-label={`View ${svc.name}`}
+                                  style={{
+                                    backgroundColor:
+                                      idx === safeActiveIdx
+                                        ? theme.accentColor
+                                        : theme.borderColor,
+                                  }}
                                   className={`h-2 rounded-full transition-all duration-250 cursor-pointer ${
-                                    idx === safeActiveIdx
-                                      ? "w-6 bg-[#245C35]"
-                                      : "w-2 bg-[#E3E9E1] hover:bg-[#A9D48F]"
+                                    idx === safeActiveIdx ? "w-6" : "w-2"
                                   }`}
                                 />
                               ))}
@@ -638,7 +868,12 @@ export function PublicBookingFlow({
                               type="button"
                               onClick={goToNextService}
                               aria-label="Next service"
-                              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E3E9E1] bg-white text-[#17251B] shadow-xs transition-all duration-200 hover:border-[#78B957] hover:bg-[#F7F9F6] hover:text-[#245C35] active:scale-95 cursor-pointer"
+                              style={{
+                                backgroundColor: theme.surfaceColor,
+                                borderColor: theme.borderColor,
+                                color: theme.textColor,
+                              }}
+                              className="flex h-10 w-10 items-center justify-center rounded-full border shadow-xs transition-all duration-200 hover:opacity-85 active:scale-95 cursor-pointer"
                             >
                               <ChevronRight className="h-4 w-4" />
                             </button>
@@ -653,7 +888,7 @@ export function PublicBookingFlow({
                 {step === 2 && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-heading text-xl font-bold text-[#17251B]">
+                      <h2 className="font-heading text-xl font-bold" style={headingStyle}>
                         Choose a specialist
                       </h2>
                       <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
@@ -667,16 +902,23 @@ export function PublicBookingFlow({
                           setSelectedStaffId("any");
                           setStep(3);
                         }}
-                        className="flex items-center gap-3 rounded-[12px] border border-[#A9D48F] bg-[#EAF2E6]/60 p-4 text-left hover:bg-[#EAF2E6] cursor-pointer"
+                        style={{
+                          borderColor: theme.primaryColor,
+                          backgroundColor: hexToRgba(theme.primaryColor, 0.14),
+                        }}
+                        className="flex items-center gap-3 rounded-[12px] border p-4 text-left transition-opacity hover:opacity-90 cursor-pointer"
                       >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#245C35] text-white">
+                        <div
+                          className="flex h-10 w-10 items-center justify-center rounded-full"
+                          style={{ backgroundColor: theme.accentColor, color: accentText }}
+                        >
                           <Sparkles className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="font-heading text-sm font-bold text-[#17251B]">
+                          <p className="font-heading text-sm font-bold" style={{ color: theme.textColor }}>
                             Any Available Specialist
                           </p>
-                          <p className="text-xs text-[#69766B]">
+                          <p className="text-xs" style={descStyle}>
                             Maximum availability
                           </p>
                         </div>
@@ -690,25 +932,30 @@ export function PublicBookingFlow({
                             setSelectedStaffId(st.id);
                             setStep(3);
                           }}
-                          className="flex items-center gap-3 rounded-[12px] border border-[#E3E9E1] bg-white p-4 text-left hover:border-[#78B957] hover:bg-[#F7F9F6] cursor-pointer"
+                          style={cardSurfaceStyle}
+                          className="flex items-center gap-3 rounded-[12px] border p-4 text-left transition-all hover:opacity-90 cursor-pointer"
                         >
                           {st.avatar_url ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
                               src={st.avatar_url}
                               alt={st.full_name}
-                              className="h-11 w-11 shrink-0 rounded-full border border-[#E3E9E1] object-cover"
+                              className="h-11 w-11 shrink-0 rounded-full border object-cover"
+                              style={{ borderColor: theme.borderColor }}
                             />
                           ) : (
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#245C35] font-heading font-bold text-white">
+                            <div
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-heading font-bold"
+                              style={{ backgroundColor: theme.accentColor, color: accentText }}
+                            >
                               {st.full_name[0]?.toUpperCase()}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="truncate font-heading text-sm font-bold text-[#17251B]">
+                            <p className="truncate font-heading text-sm font-bold" style={{ color: theme.textColor }}>
                               {st.full_name}
                             </p>
-                            <p className="truncate text-xs text-[#69766B]">{st.job_title}</p>
+                            <p className="truncate text-xs" style={descStyle}>{st.job_title}</p>
                           </div>
                         </button>
                       ))}
@@ -721,10 +968,10 @@ export function PublicBookingFlow({
                   <div className="space-y-5">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="font-heading text-xl font-bold text-[#17251B]">
+                        <h2 className="font-heading text-xl font-bold" style={headingStyle}>
                           Pick a date &amp; time
                         </h2>
-                        <p className="text-xs text-[#69766B]">
+                        <p className="text-xs" style={descStyle}>
                           Times shown in {business.timezone}
                         </p>
                       </div>
@@ -747,11 +994,20 @@ export function PublicBookingFlow({
                             type="button"
                             disabled={!d.isOpen}
                             onClick={() => setSelectedDate(d.dateStr)}
-                            className={`flex min-w-[68px] flex-col items-center rounded-[10px] border px-3 py-2.5 text-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                            style={
                               active
-                                ? "border-[#245C35] bg-[#245C35] text-white"
-                                : "border-[#E3E9E1] bg-white text-[#17251B] hover:border-[#78B957]"
-                            }`}
+                                ? {
+                                    borderColor: theme.accentColor,
+                                    backgroundColor: theme.accentColor,
+                                    color: accentText,
+                                  }
+                                : {
+                                    borderColor: theme.borderColor,
+                                    backgroundColor: theme.surfaceColor,
+                                    color: theme.textColor,
+                                  }
+                            }
+                            className="flex min-w-[68px] flex-col items-center rounded-[10px] border px-3 py-2.5 text-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <span className="text-[10px] font-semibold uppercase opacity-80">
                               {d.dayName}
@@ -800,11 +1056,20 @@ export function PublicBookingFlow({
                                 key={slot.startIso}
                                 type="button"
                                 onClick={() => setSelectedSlot(slot)}
-                                className={`rounded-[9px] border py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                                style={
                                   active
-                                    ? "border-[#245C35] bg-[#78B957] text-white"
-                                    : "border-[#E3E9E1] bg-white text-[#17251B] hover:border-[#78B957] hover:bg-[#EAF2E6]/50"
-                                }`}
+                                    ? {
+                                        borderColor: theme.accentColor,
+                                        backgroundColor: theme.primaryColor,
+                                        color: primaryBtnText,
+                                      }
+                                    : {
+                                        borderColor: theme.borderColor,
+                                        backgroundColor: theme.surfaceColor,
+                                        color: theme.textColor,
+                                      }
+                                }
+                                className="rounded-[9px] border py-2.5 text-xs font-semibold transition-colors cursor-pointer hover:opacity-90"
                               >
                                 {slot.label}
                               </button>
@@ -814,11 +1079,19 @@ export function PublicBookingFlow({
                       )}
                     </div>
 
-                    <div className="flex justify-end border-t border-[#E3E9E1] pt-4">
+                    <div
+                      className="flex justify-end border-t pt-4"
+                      style={{ borderColor: theme.borderColor }}
+                    >
                       <Button
                         disabled={!selectedSlot}
                         onClick={() => setStep(5)}
                         size="lg"
+                        style={{
+                          backgroundColor: theme.primaryColor,
+                          color: primaryBtnText,
+                          ...buttonTextStyle,
+                        }}
                       >
                         Continue to Details <ArrowRight className="h-4 w-4" />
                       </Button>
@@ -830,7 +1103,7 @@ export function PublicBookingFlow({
                 {step === 5 && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-heading text-xl font-bold text-[#17251B]">
+                      <h2 className="font-heading text-xl font-bold" style={headingStyle}>
                         Your Information
                       </h2>
                       <Button variant="ghost" size="sm" onClick={() => setStep(3)}>
@@ -891,9 +1164,17 @@ export function PublicBookingFlow({
                       ))}
                     </div>
 
-                    <div className="flex justify-end border-t border-[#E3E9E1] pt-4">
+                    <div
+                      className="flex justify-end border-t pt-4"
+                      style={{ borderColor: theme.borderColor }}
+                    >
                       <Button
                         size="lg"
+                        style={{
+                          backgroundColor: theme.primaryColor,
+                          color: primaryBtnText,
+                          ...buttonTextStyle,
+                        }}
                         onClick={() => {
                           if (!fullName.trim() || !email.trim()) {
                             toast.error("Please enter your full name and email.");
@@ -911,7 +1192,7 @@ export function PublicBookingFlow({
                 {/* STEP 6: Review & Confirm */}
                 {step === 6 && (!selectedService || !selectedSlot) && (
                   <div className="space-y-4 py-6 text-center">
-                    <p className="text-sm text-[#69766B]">
+                    <p className="text-sm" style={descStyle}>
                       Your selected time slot is missing. Please pick a date and time to continue.
                     </p>
                     <Button variant="outline" onClick={() => setStep(3)}>
@@ -923,7 +1204,7 @@ export function PublicBookingFlow({
                 {step === 6 && selectedService && selectedSlot && (
                   <div className="space-y-5">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-heading text-xl font-bold text-[#17251B]">
+                      <h2 className="font-heading text-xl font-bold" style={headingStyle}>
                         Review &amp; Confirm
                       </h2>
                       <Button variant="ghost" size="sm" onClick={() => setStep(5)}>
@@ -931,41 +1212,50 @@ export function PublicBookingFlow({
                       </Button>
                     </div>
 
-                    <div className="rounded-[12px] border border-[#E3E9E1] bg-[#F7F9F6] p-5 space-y-3 text-sm">
+                    <div
+                      className="rounded-[12px] border p-5 space-y-3 text-sm"
+                      style={{
+                        backgroundColor: theme.pageBgColor,
+                        borderColor: theme.borderColor,
+                      }}
+                    >
                       <div className="flex justify-between">
-                        <span className="text-[#69766B]">Service</span>
-                        <span className="font-semibold text-[#17251B]">
+                        <span style={{ color: theme.mutedTextColor }}>Service</span>
+                        <span className="font-semibold" style={serviceNameStyle}>
                           {selectedService.name} ({formatServiceDuration(selectedService)})
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#69766B]">Specialist</span>
-                        <span className="font-semibold text-[#17251B]">
+                        <span style={{ color: theme.mutedTextColor }}>Specialist</span>
+                        <span className="font-semibold" style={{ color: theme.textColor }}>
                           {chosenStaff ? chosenStaff.full_name : "Any Available"}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#69766B]">Date &amp; Time</span>
-                        <span className="font-semibold text-[#17251B]">
+                        <span style={{ color: theme.mutedTextColor }}>Date &amp; Time</span>
+                        <span className="font-semibold" style={{ color: theme.textColor }}>
                           {selectedDate} at {selectedSlot.label}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#69766B]">Customer</span>
-                        <span className="font-semibold text-[#17251B]">
+                        <span style={{ color: theme.mutedTextColor }}>Customer</span>
+                        <span className="font-semibold" style={{ color: theme.textColor }}>
                           {fullName} ({email})
                         </span>
                       </div>
-                      <div className="flex justify-between border-t border-[#E3E9E1] pt-3">
-                        <span className="font-semibold text-[#17251B]">Total</span>
-                        <span className="font-heading text-lg font-extrabold text-[#245C35]">
+                      <div
+                        className="flex justify-between border-t pt-3"
+                        style={{ borderColor: theme.borderColor }}
+                      >
+                        <span className="font-semibold" style={{ color: theme.textColor }}>Total</span>
+                        <span className="font-heading text-lg font-extrabold" style={priceStyle}>
                           {formatCurrency(selectedService.price_cents, selectedService.currency)}
                         </span>
                       </div>
                     </div>
 
                     {settings?.cancellation_policy && (
-                      <p className="text-xs text-[#69766B]">
+                      <p className="text-xs" style={descStyle}>
                         <strong>Policy:</strong> {settings.cancellation_policy}
                       </p>
                     )}
@@ -975,6 +1265,11 @@ export function PublicBookingFlow({
                       className="w-full"
                       disabled={submitting}
                       onClick={handleConfirmBooking}
+                      style={{
+                        backgroundColor: theme.primaryColor,
+                        color: primaryBtnText,
+                        ...buttonTextStyle,
+                      }}
                     >
                       {submitting ? (
                         <>
@@ -990,19 +1285,28 @@ export function PublicBookingFlow({
                 {/* STEP 7: Confirmation */}
                 {step === 7 && confirmation && (
                   <div className="space-y-5 py-4 text-center">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF2E6] text-[#245C35]">
+                    <div
+                      className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: hexToRgba(theme.primaryColor, 0.16),
+                        color: theme.accentColor,
+                      }}
+                    >
                       <CheckCircle2 className="h-8 w-8" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#78B957]">
+                      <p
+                        className="text-xs font-bold uppercase tracking-wider"
+                        style={{ color: theme.primaryColor }}
+                      >
                         Reference: {confirmation.reference}
                       </p>
-                      <h2 className="mt-1 font-heading text-2xl font-extrabold text-[#17251B]">
+                      <h2 className="mt-1 font-heading text-2xl font-extrabold" style={headingStyle}>
                         {confirmation.status === "pending"
                           ? "Booking Request Received"
                           : "Your Booking is Confirmed!"}
                       </h2>
-                      <p className="mt-1 text-sm text-[#69766B]">
+                      <p className="mt-1 text-sm" style={descStyle}>
                         {confirmation.service_name} with {business.name} on{" "}
                         <strong>
                           {new Date(confirmation.start_at).toLocaleString()}
@@ -1015,7 +1319,13 @@ export function PublicBookingFlow({
                         <Download className="h-4 w-4" /> Add to Calendar (.ics)
                       </Button>
                       <Link href={`/book/manage/${confirmation.manage_token}`}>
-                        <Button variant="forest">
+                        <Button
+                          style={{
+                            backgroundColor: theme.accentColor,
+                            color: accentText,
+                            ...buttonTextStyle,
+                          }}
+                        >
                           Manage / Reschedule Booking <ExternalLink className="h-4 w-4" />
                         </Button>
                       </Link>
@@ -1028,17 +1338,22 @@ export function PublicBookingFlow({
 
           {/* Right Sidebar: Business Summary, Hours, Policies, FAQs */}
           <div className="space-y-4">
-            <Card>
+            <Card style={cardSurfaceStyle}>
               <CardContent className="p-5 space-y-3">
-                <h3 className="font-heading text-sm font-bold text-[#17251B] flex items-center gap-2">
-                  <CalendarIcon className="h-4 w-4 text-[#245C35]" /> Operating Hours
+                <h3
+                  className="font-heading text-sm font-bold flex items-center gap-2"
+                  style={hoursTitleStyle}
+                >
+                  <CalendarIcon className="h-4 w-4" style={{ color: theme.accentColor }} /> Operating Hours
                 </h3>
-                <ul className="space-y-1.5 text-xs">
+                <ul className="space-y-1.5 text-xs" style={hoursStyle}>
                   {DAY_NAMES.map((day, i) => {
                     const row = hours.find((h) => h.day_of_week === i);
                     return (
-                      <li key={day} className="flex justify-between text-[#69766B]">
-                        <span className="font-medium text-[#17251B]">{day}</span>
+                      <li key={day} className="flex justify-between">
+                        <span className="font-medium" style={{ color: hoursTitleStyle.color || theme.textColor }}>
+                          {day}
+                        </span>
                         <span>
                           {row && row.is_open
                             ? `${String(row.open_time).slice(0, 5)} – ${String(row.close_time).slice(0, 5)}`
@@ -1052,12 +1367,12 @@ export function PublicBookingFlow({
             </Card>
 
             {settings?.booking_instructions && (
-              <Card>
+              <Card style={cardSurfaceStyle}>
                 <CardContent className="p-5 space-y-2">
-                  <h3 className="font-heading text-sm font-bold text-[#17251B]">
+                  <h3 className="font-heading text-sm font-bold" style={headingStyle}>
                     Booking Instructions
                   </h3>
-                  <p className="text-xs leading-relaxed text-[#69766B]">
+                  <p className="text-xs leading-relaxed" style={instructionsStyle}>
                     {settings.booking_instructions}
                   </p>
                 </CardContent>
@@ -1065,22 +1380,25 @@ export function PublicBookingFlow({
             )}
 
             {faqs.length > 0 && (
-              <Card>
+              <Card style={cardSurfaceStyle}>
                 <CardContent className="p-5 space-y-3">
-                  <h3 className="font-heading text-sm font-bold text-[#17251B]">
+                  <h3 className="font-heading text-sm font-bold" style={headingStyle}>
                     Frequently Asked Questions
                   </h3>
                   {faqs.map((f, idx) => (
                     <div key={idx} className="text-xs">
-                      <p className="font-semibold text-[#17251B]">{f.question}</p>
-                      <p className="mt-0.5 text-[#69766B]">{f.answer}</p>
+                      <p className="font-semibold" style={faqTitleStyle}>{f.question}</p>
+                      <p className="mt-0.5" style={faqStyle}>{f.answer}</p>
                     </div>
                   ))}
                 </CardContent>
               </Card>
             )}
 
-            <div className="flex items-center justify-center gap-2 pt-2 text-xs text-[#69766B]">
+            <div
+              className="flex items-center justify-center gap-2 pt-2 text-xs"
+              style={footerStyle}
+            >
               <BooqLogo variant="mascot" size="sm" />
               <span>Secured by booq</span>
             </div>
@@ -1089,11 +1407,14 @@ export function PublicBookingFlow({
 
         {/* AI-Generated About & Extra Sections when present */}
         {websiteConfig?.about?.body && (
-          <section className="mt-10 booq-card p-6 sm:p-8 space-y-4">
-            <h2 className="font-heading text-xl font-bold text-[#17251B]">
+          <section
+            className="mt-10 rounded-[14px] border p-6 sm:p-8 space-y-4 shadow-xs"
+            style={cardSurfaceStyle}
+          >
+            <h2 className="font-heading text-xl font-bold" style={headingStyle}>
               {websiteConfig.about.title || `About ${business.name}`}
             </h2>
-            <p className="text-sm leading-relaxed text-[#69766B]">
+            <p className="text-sm leading-relaxed" style={descStyle}>
               {websiteConfig.about.body}
             </p>
             {Array.isArray(websiteConfig.about.highlights) &&
@@ -1102,9 +1423,16 @@ export function PublicBookingFlow({
                   {websiteConfig.about.highlights.map((hl: string, i: number) => (
                     <div
                       key={i}
-                      className="flex items-start gap-2 rounded-lg bg-[#EAF2E6] px-3.5 py-2.5 text-xs font-semibold text-[#245C35] min-w-0"
+                      className="flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold min-w-0"
+                      style={{
+                        backgroundColor: hexToRgba(theme.primaryColor, 0.14),
+                        color: theme.accentColor,
+                      }}
                     >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#78B957]" />
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        style={{ color: theme.primaryColor }}
+                      />
                       <span className="break-words">{hl}</span>
                     </div>
                   ))}
@@ -1116,13 +1444,17 @@ export function PublicBookingFlow({
         {Array.isArray(websiteConfig?.testimonials) &&
           websiteConfig.testimonials.length > 0 && (
             <section className="mt-6 space-y-4">
-              <h2 className="font-heading text-xl font-bold text-[#17251B]">
+              <h2 className="font-heading text-xl font-bold" style={headingStyle}>
                 What Our Clients Say
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {websiteConfig.testimonials.map((t: any, idx: number) => (
-                  <div key={idx} className="booq-card p-5 space-y-3">
-                    <p className="text-sm leading-relaxed text-[#69766B] break-words">
+                  <div
+                    key={idx}
+                    className="rounded-[14px] border p-5 space-y-3 shadow-xs"
+                    style={cardSurfaceStyle}
+                  >
+                    <p className="text-sm leading-relaxed break-words" style={descStyle}>
                       &ldquo;{t.quote}&rdquo;
                     </p>
                     <div className="flex items-center gap-3 pt-1">
@@ -1131,19 +1463,26 @@ export function PublicBookingFlow({
                         <img
                           src={t.photo_url}
                           alt={t.author}
-                          className="h-9 w-9 shrink-0 rounded-full border border-[#E3E9E1] object-cover"
+                          className="h-9 w-9 shrink-0 rounded-full border object-cover"
+                          style={{ borderColor: theme.borderColor }}
                         />
                       ) : (
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF2E6] font-heading text-xs font-bold text-[#245C35]">
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-heading text-xs font-bold"
+                          style={{
+                            backgroundColor: hexToRgba(theme.primaryColor, 0.16),
+                            color: theme.accentColor,
+                          }}
+                        >
                           {String(t.author || "C")[0]?.toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-[#17251B]">
+                        <p className="truncate text-xs font-bold" style={{ color: theme.textColor }}>
                           {t.author}
                         </p>
                         {t.role && (
-                          <p className="truncate text-[11px] text-[#69766B]">
+                          <p className="truncate text-[11px]" style={{ color: theme.mutedTextColor }}>
                             {t.role}
                           </p>
                         )}
@@ -1157,11 +1496,15 @@ export function PublicBookingFlow({
 
         {Array.isArray(websiteConfig?.extra_sections) &&
           websiteConfig.extra_sections.map((sec: any, idx: number) => (
-            <section key={idx} className="mt-6 booq-card p-6 sm:p-8 space-y-2">
-              <h2 className="font-heading text-lg font-bold text-[#17251B]">
+            <section
+              key={idx}
+              className="mt-6 rounded-[14px] border p-6 sm:p-8 space-y-2 shadow-xs"
+              style={cardSurfaceStyle}
+            >
+              <h2 className="font-heading text-lg font-bold" style={headingStyle}>
                 {sec.title}
               </h2>
-              <p className="text-sm leading-relaxed text-[#69766B]">{sec.body}</p>
+              <p className="text-sm leading-relaxed" style={descStyle}>{sec.body}</p>
             </section>
           ))}
       </main>
@@ -1171,8 +1514,8 @@ export function PublicBookingFlow({
         <AiReceptionistWidget
           businessSlug={business.slug}
           businessName={business.name}
-          primaryColor={business.brand_primary_color || "#78B957"}
-          accentColor={business.brand_accent_color || "#245C35"}
+          primaryColor={theme.primaryColor}
+          accentColor={theme.accentColor}
           receptionistName={
             receptionistConfig.receptionist_name || `${business.name} Receptionist`
           }

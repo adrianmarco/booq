@@ -445,7 +445,7 @@ export function BookingPageBuilderClient({
                     </p>
                     <p className="text-xs text-[#69766B]">
                       {coverUrl
-                        ? "Disabled automatically when a header image is uploaded. Turn off to showcase your header image with a subtle bottom fade."
+                        ? "Disabled automatically when a header image is uploaded. Turn off to showcase your header image cleanly."
                         : "Turn off to use your uploaded header image or a clean transparent header matching your page background."}
                     </p>
                   </div>
@@ -562,7 +562,7 @@ export function BookingPageBuilderClient({
                 businessId={business.id}
                 folder="heroes"
                 maxWidthPx={1600}
-                helperText="Uploading a header image automatically disables the header accent color and applies a subtle bottom fade."
+                helperText="Uploading a header image automatically disables the header accent color."
               />
             </CardContent>
           </Card>
@@ -1044,28 +1044,17 @@ export function BookingPageBuilderClient({
                   backgroundColor: theme.enableHeaderAccent
                     ? theme.accentColor
                     : "transparent",
-                  borderColor:
-                    !theme.enableHeaderAccent && coverUrl
-                      ? "transparent"
-                      : theme.borderColor,
+                  borderColor: theme.borderColor,
                   color: headerTextColor,
                 }}
               >
                 {!theme.enableHeaderAccent && coverUrl && (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={coverUrl}
-                      alt=""
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background: `linear-gradient(to top, ${theme.pageBgColor} 0%, ${hexToRgba(theme.pageBgColor, 0.55)} 34%, ${hexToRgba(theme.pageBgColor, 0.12)} 68%, transparent 100%)`,
-                      }}
-                    />
-                  </>
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={coverUrl}
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
                 )}
                 <div className="relative z-10 flex items-start gap-3">
                   {logoUrl && (

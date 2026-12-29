@@ -81,7 +81,7 @@ export function CalendarClient({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            className="h-9 w-44 text-xs"
+            className="h-9 w-full sm:w-44 text-xs"
             value={staffFilter}
             onChange={(e) => setStaffFilter(e.target.value)}
           >
@@ -119,8 +119,8 @@ export function CalendarClient({
       </div>
 
       {/* Navigation bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="icon" onClick={() => shiftDate(-1)}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -130,7 +130,7 @@ export function CalendarClient({
           <Button variant="outline" size="icon" onClick={() => shiftDate(1)}>
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <h2 className="ml-2 font-heading text-lg font-bold text-[#17251B]">
+          <h2 className="sm:ml-2 font-heading text-base sm:text-lg font-bold text-[#17251B]">
             {anchor.toLocaleDateString("en-US", {
               month: "long",
               year: "numeric",
@@ -144,7 +144,7 @@ export function CalendarClient({
         <CardContent className="p-4">
           <div
             className={`grid gap-2 ${
-              view === "day" ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-7"
+              view === "day" ? "grid-cols-1" : "grid-cols-1 md:grid-cols-7"
             }`}
           >
             {days.map((d) => {

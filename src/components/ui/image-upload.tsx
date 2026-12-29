@@ -139,7 +139,7 @@ export function ImageUploadField({
           </div>
         ) : null}
 
-        <div className="flex flex-1 min-w-[200px] items-center gap-2">
+        <div className="flex flex-1 min-w-0 w-full sm:w-auto items-center gap-2">
           <input
             ref={fileRef}
             type="file"

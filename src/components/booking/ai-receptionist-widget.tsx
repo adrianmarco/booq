@@ -152,9 +152,9 @@ export function AiReceptionistWidget({
   const chipText = ensureReadableColor(botBg, chipBg, "#17251B");
 
   return createPortal(
-    <div className="fixed bottom-5 right-5 z-[90] flex flex-col items-end">
+    <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[90] flex flex-col items-end">
       {open && (
-        <div className="booq-modal-panel mb-3 flex h-[510px] w-[355px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[16px] border border-[#E3E9E1] bg-white shadow-2xl">
+        <div className="booq-modal-panel mb-3 flex h-[min(500px,78dvh)] w-[calc(100vw-1.5rem)] sm:w-[355px] flex-col overflow-hidden rounded-[16px] border border-[#E3E9E1] bg-white shadow-2xl">
           {/* Header */}
           <div
             className="flex items-center justify-between px-4 py-3.5"
@@ -302,7 +302,7 @@ export function AiReceptionistWidget({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex h-14 items-center gap-2.5 rounded-full border px-5 text-sm font-semibold shadow-lg transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+        className="flex h-12 w-12 sm:h-14 sm:w-auto items-center justify-center gap-2.5 rounded-full border sm:px-5 text-sm font-semibold shadow-lg transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
         style={{
           backgroundColor: botBg,
           color: botFg,

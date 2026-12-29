@@ -319,11 +319,11 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#17251B]/50 lg:hidden"
+          className="fixed inset-0 z-50 bg-[#17251B]/50 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="h-full w-[264px]"
+            className="h-full w-[264px] max-w-[85vw]"
             onClick={(e) => e.stopPropagation()}
           >
             {sidebarContent}
@@ -334,17 +334,17 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
       {/* Main Workspace */}
       <div
         className={cn(
-          "flex flex-1 flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "flex flex-1 min-w-0 flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           collapsed ? "lg:pl-[74px]" : "lg:pl-[252px]"
         )}
       >
         {/* Top Header */}
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#E3E9E1] bg-white px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="no-print sticky top-0 z-20 flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4 border-b border-[#E3E9E1] bg-white px-3 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 text-[#17251B] hover:bg-[#F0F4EE] lg:hidden cursor-pointer"
+              className="shrink-0 rounded-lg p-2 text-[#17251B] hover:bg-[#F0F4EE] lg:hidden cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -362,7 +362,7 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <form onSubmit={handleGlobalSearch} className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#69766B]" />
               <input
@@ -391,7 +391,7 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
               </button>
 
               {notifOpen && (
-                <div className="booq-dropdown-in absolute right-0 mt-2 w-80 rounded-[12px] border border-[#E3E9E1] bg-white p-3 shadow-lg z-40">
+                <div className="booq-dropdown-in absolute -right-10 sm:right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-[12px] border border-[#E3E9E1] bg-white p-3 shadow-lg z-40">
                   <div className="mb-2 flex items-center justify-between border-b border-[#E3E9E1] pb-2">
                     <span className="font-heading text-xs font-bold text-[#17251B]">
                       Notifications
@@ -441,7 +441,7 @@ export function AppShell({ ctx, notifications, children }: AppShellProps) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 min-w-0 px-3.5 py-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

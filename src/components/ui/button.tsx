@@ -19,9 +19,9 @@ const buttonVariants = cva(
         danger: "bg-rose-600 text-white hover:bg-rose-700 shadow-xs",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-10 px-4 text-sm",
-        lg: "h-11 px-6 text-sm",
+        sm: "min-h-[34px] h-8 sm:h-8 px-2.5 sm:px-3 text-xs",
+        md: "h-9 sm:h-10 px-3.5 sm:px-4 text-xs sm:text-sm",
+        lg: "h-10 sm:h-11 px-4 sm:px-6 text-sm",
         icon: "h-9 w-9",
       },
     },

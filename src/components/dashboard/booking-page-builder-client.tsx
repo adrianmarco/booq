@@ -89,7 +89,7 @@ function ColorPickerField({
           value={value}
           placeholder="#245C35"
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 font-mono text-xs"
+          className="h-10 min-w-0 flex-1 font-mono text-xs"
         />
       </div>
     </div>
@@ -1245,7 +1245,7 @@ export function BookingPageBuilderClient({
         </div>
 
         {/* Live Preview Column */}
-        <Card className="h-fit sticky top-20 lg:col-span-5">
+        <Card className="h-fit lg:sticky lg:top-20 lg:col-span-5">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-[#245C35]" /> Live Preview

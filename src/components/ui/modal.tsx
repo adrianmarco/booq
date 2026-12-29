@@ -68,32 +68,32 @@ export function Modal({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-[100] flex items-center justify-center bg-[#17251B]/55 p-4 backdrop-blur-sm",
+        "fixed inset-0 z-[100] flex items-center justify-center bg-[#17251B]/55 p-2.5 sm:p-4 backdrop-blur-sm",
         closing ? "booq-modal-backdrop-exit" : "booq-modal-backdrop"
       )}
       onClick={onClose}
     >
       <div
         className={cn(
-          "relative max-h-[90vh] w-full overflow-y-auto rounded-[14px] border border-[#E3E9E1] bg-white p-6 shadow-2xl",
+          "relative max-h-[92dvh] w-full overflow-y-auto rounded-[14px] border border-[#E3E9E1] bg-white p-4 sm:p-6 shadow-2xl",
           closing ? "booq-modal-panel-exit" : "booq-modal-panel",
           widthClass
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E3E9E1] pb-4 mb-5">
-          <div>
-            <h2 className="font-heading text-lg font-bold text-[#17251B]">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E3E9E1] pb-3.5 mb-4 sm:pb-4 sm:mb-5">
+          <div className="min-w-0">
+            <h2 className="font-heading text-base sm:text-lg font-bold text-[#17251B] break-words">
               {title}
             </h2>
             {description && (
-              <p className="mt-0.5 text-sm text-[#69766B]">{description}</p>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#69766B]">{description}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#69766B] hover:bg-[#F0F4EE] hover:text-[#17251B] transition-colors cursor-pointer"
+            className="shrink-0 rounded-lg p-1.5 text-[#69766B] hover:bg-[#F0F4EE] hover:text-[#17251B] transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />

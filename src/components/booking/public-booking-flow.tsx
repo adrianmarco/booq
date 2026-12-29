@@ -1546,107 +1546,8 @@ export function PublicBookingFlow({
           </div>
         </div>
 
-        {/* AI-Generated About & Extra Sections when present */}
-        {websiteConfig?.about?.body && (
-          <section
-            className="mt-10 rounded-[14px] border p-6 sm:p-8 space-y-4 shadow-xs"
-            style={cardSurfaceStyle}
-          >
-            <h2 className="font-heading text-xl font-bold" style={headingStyle}>
-              {websiteConfig.about.title || `About ${business.name}`}
-            </h2>
-            <p className="text-sm leading-relaxed" style={descStyle}>
-              {websiteConfig.about.body}
-            </p>
-            {Array.isArray(websiteConfig.about.highlights) &&
-              websiteConfig.about.highlights.length > 0 && (
-                <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
-                  {websiteConfig.about.highlights.map((hl: string, i: number) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold min-w-0"
-                      style={{
-                        backgroundColor: tintPillBg,
-                        color: tintPillText,
-                      }}
-                    >
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0"
-                        style={{ color: tintPillIcon }}
-                      />
-                      <span className="break-words">{hl}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-          </section>
-        )}
-
-        {/* Photo Gallery Section (Infinite Moving Carousel or Interactive Grid Collage) */}
-        {Array.isArray(websiteConfig?.gallery) &&
-          websiteConfig.gallery.length > 0 && (
-            <BookingGallerySection
-              items={websiteConfig.gallery}
-              businessName={business.name}
-              theme={theme}
-            />
-          )}
-
-        {Array.isArray(websiteConfig?.testimonials) &&
-          websiteConfig.testimonials.length > 0 && (
-            <section className="mt-6 space-y-4">
-              <h2 className="font-heading text-xl font-bold" style={headingStyle}>
-                What Our Clients Say
-              </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {websiteConfig.testimonials.map((t: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className="rounded-[14px] border p-5 space-y-3 shadow-xs"
-                    style={cardSurfaceStyle}
-                  >
-                    <p className="text-sm leading-relaxed break-words" style={descStyle}>
-                      &ldquo;{t.quote}&rdquo;
-                    </p>
-                    <div className="flex items-center gap-3 pt-1">
-                      {t.photo_url ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={t.photo_url}
-                          alt={t.author}
-                          className="h-9 w-9 shrink-0 rounded-full border object-cover"
-                          style={{ borderColor: theme.borderColor }}
-                        />
-                      ) : (
-                        <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-heading text-xs font-bold"
-                          style={{
-                            backgroundColor: tintPillBg,
-                            color: tintPillText,
-                          }}
-                        >
-                          {String(t.author || "C")[0]?.toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold" style={{ color: theme.textColor }}>
-                          {t.author}
-                        </p>
-                        {t.role && (
-                          <p className="truncate text-[11px]" style={{ color: theme.mutedTextColor }}>
-                            {t.role}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-        {/* Customer Ratings & Reviews */}
-        <section className="mt-8 space-y-4">
+        {/* 1. Customer Ratings & Reviews */}
+        <section className="mt-10 space-y-4">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-heading text-xl font-bold" style={headingStyle}>
@@ -1832,6 +1733,105 @@ export function PublicBookingFlow({
             </div>
           )}
         </section>
+
+        {Array.isArray(websiteConfig?.testimonials) &&
+          websiteConfig.testimonials.length > 0 && (
+            <section className="mt-6 space-y-4">
+              <h2 className="font-heading text-xl font-bold" style={headingStyle}>
+                What Our Clients Say
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {websiteConfig.testimonials.map((t: any, idx: number) => (
+                  <div
+                    key={idx}
+                    className="rounded-[14px] border p-5 space-y-3 shadow-xs"
+                    style={cardSurfaceStyle}
+                  >
+                    <p className="text-sm leading-relaxed break-words" style={descStyle}>
+                      &ldquo;{t.quote}&rdquo;
+                    </p>
+                    <div className="flex items-center gap-3 pt-1">
+                      {t.photo_url ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={t.photo_url}
+                          alt={t.author}
+                          className="h-9 w-9 shrink-0 rounded-full border object-cover"
+                          style={{ borderColor: theme.borderColor }}
+                        />
+                      ) : (
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-heading text-xs font-bold"
+                          style={{
+                            backgroundColor: tintPillBg,
+                            color: tintPillText,
+                          }}
+                        >
+                          {String(t.author || "C")[0]?.toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold" style={{ color: theme.textColor }}>
+                          {t.author}
+                        </p>
+                        {t.role && (
+                          <p className="truncate text-[11px]" style={{ color: theme.mutedTextColor }}>
+                            {t.role}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+        {/* 2. Photo Gallery Section (Infinite Moving Carousel or Interactive Grid Collage) */}
+        {Array.isArray(websiteConfig?.gallery) &&
+          websiteConfig.gallery.length > 0 && (
+            <BookingGallerySection
+              items={websiteConfig.gallery}
+              businessName={business.name}
+              theme={theme}
+            />
+          )}
+
+        {/* 3. About Section */}
+        {websiteConfig?.about?.body && (
+          <section
+            className="mt-8 rounded-[14px] border p-6 sm:p-8 space-y-4 shadow-xs"
+            style={cardSurfaceStyle}
+          >
+            <h2 className="font-heading text-xl font-bold" style={headingStyle}>
+              {websiteConfig.about.title || `About ${business.name}`}
+            </h2>
+            <p className="text-sm leading-relaxed" style={descStyle}>
+              {websiteConfig.about.body}
+            </p>
+            {Array.isArray(websiteConfig.about.highlights) &&
+              websiteConfig.about.highlights.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
+                  {websiteConfig.about.highlights.map((hl: string, i: number) => (
+                    <div
+                      key={i}
+                      className="flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold min-w-0"
+                      style={{
+                        backgroundColor: tintPillBg,
+                        color: tintPillText,
+                      }}
+                    >
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        style={{ color: tintPillIcon }}
+                      />
+                      <span className="break-words">{hl}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+          </section>
+        )}
 
         {Array.isArray(websiteConfig?.extra_sections) &&
           websiteConfig.extra_sections.map((sec: any, idx: number) => (

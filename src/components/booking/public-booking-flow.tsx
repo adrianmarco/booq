@@ -21,11 +21,11 @@ import {
   Sparkles,
   ExternalLink,
   Star,
-  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BooqLogo } from "@/components/brand/booq-logo";
 import { AiReceptionistWidget } from "@/components/booking/ai-receptionist-widget";
+import { BookingGallerySection } from "@/components/booking/booking-gallery";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -107,11 +107,6 @@ export function PublicBookingFlow({
   // Submission & confirmation
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<any | null>(null);
-  const [lightboxItem, setLightboxItem] = useState<{
-    url: string;
-    title?: string;
-    caption?: string;
-  } | null>(null);
 
   // Customer reviews & ratings
   const [reviews, setReviews] = useState(initialReviews);
@@ -1587,56 +1582,14 @@ export function PublicBookingFlow({
           </section>
         )}
 
-        {/* Photo Gallery Section */}
+        {/* Photo Gallery Section (Infinite Moving Carousel or Interactive Grid Collage) */}
         {Array.isArray(websiteConfig?.gallery) &&
-          websiteConfig.gallery.filter((g: any) => g?.url).length > 0 && (
-            <section className="mt-8 space-y-4">
-              <h2 className="font-heading text-xl font-bold" style={headingStyle}>
-                Gallery
-              </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {websiteConfig.gallery
-                  .filter((g: any) => g?.url)
-                  .map((item: any, idx: number) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setLightboxItem(item)}
-                      className="group overflow-hidden rounded-[14px] border text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
-                      style={cardSurfaceStyle}
-                    >
-                      <div
-                        className="aspect-video w-full overflow-hidden"
-                        style={{ backgroundColor: theme.pageBgColor }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.url}
-                          alt={item.title || `${business.name} gallery ${idx + 1}`}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      </div>
-                      {(item.title || item.caption) && (
-                        <div className="p-3.5 space-y-1">
-                          {item.title && (
-                            <p
-                              className="font-heading text-sm font-bold leading-snug"
-                              style={serviceNameStyle}
-                            >
-                              {item.title}
-                            </p>
-                          )}
-                          {item.caption && (
-                            <p className="text-xs leading-relaxed" style={descStyle}>
-                              {item.caption}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </button>
-                  ))}
-              </div>
-            </section>
+          websiteConfig.gallery.length > 0 && (
+            <BookingGallerySection
+              items={websiteConfig.gallery}
+              businessName={business.name}
+              theme={theme}
+            />
           )}
 
         {Array.isArray(websiteConfig?.testimonials) &&
@@ -1894,49 +1847,6 @@ export function PublicBookingFlow({
             </section>
           ))}
       </main>
-
-      {/* Gallery Lightbox */}
-      {lightboxItem && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-          onClick={() => setLightboxItem(null)}
-        >
-          <div
-            className="relative max-h-[90vh] max-w-4xl w-full overflow-hidden rounded-[14px] bg-white shadow-2xl"
-            style={cardSurfaceStyle}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxItem(null)}
-              aria-label="Close image preview"
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={lightboxItem.url}
-              alt={lightboxItem.title || business.name}
-              className="max-h-[75vh] w-full object-contain bg-black"
-            />
-            {(lightboxItem.title || lightboxItem.caption) && (
-              <div className="p-4 space-y-1">
-                {lightboxItem.title && (
-                  <p className="font-heading text-base font-bold" style={serviceNameStyle}>
-                    {lightboxItem.title}
-                  </p>
-                )}
-                {lightboxItem.caption && (
-                  <p className="text-xs" style={descStyle}>
-                    {lightboxItem.caption}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Floating AI Receptionist Chatbot */}
       {receptionistConfig?.is_enabled && (

@@ -251,6 +251,26 @@
   }
 }
 
+@keyframes booqGalleryMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.booq-gallery-track {
+  display: flex;
+  width: max-content;
+  animation: booqGalleryMarquee var(--booq-marquee-duration, 28s) linear infinite;
+  will-change: transform;
+}
+
+.booq-gallery-pause-hover:hover .booq-gallery-track {
+  animation-play-state: paused;
+}
+
 .booq-page-enter {
   animation: booqPageEnter 380ms var(--ease-booq) both;
 }
@@ -318,7 +338,8 @@
   .booq-orb-a,
   .booq-orb-b,
   .booq-orb-c,
-  .booq-orb-d {
+  .booq-orb-d,
+  .booq-gallery-track {
     animation: none !important;
     transition: none !important;
   }

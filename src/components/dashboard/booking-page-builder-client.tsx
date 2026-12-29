@@ -16,8 +16,10 @@ import {
   Globe,
   Image as ImageIcon,
   Italic,
+  LayoutGrid,
   Loader2,
   Palette,
+  Play,
   Plus,
   RotateCcw,
   Save,
@@ -31,6 +33,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/modal";
 import { ImageUploadField } from "@/components/ui/image-upload";
+import { BookingGallerySection } from "@/components/booking/booking-gallery";
 import { RollingText } from "@/components/motion/motion-primitives";
 import { slugify } from "@/lib/utils";
 import {
@@ -48,6 +51,9 @@ import {
   resolveBookingTheme,
   resolveElementTextStyle,
   type BookingPageTheme,
+  type GalleryHeightPreset,
+  type GalleryLayoutMode,
+  type GalleryScrollSpeed,
   type TextAlignOption,
   type TextStyleSpec,
   type TypographyElementKey,
@@ -973,6 +979,198 @@ export function BookingPageBuilderClient({
               </Button>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Gallery Layout Customization */}
+              <div className="rounded-[12px] border border-[#E3E9E1] bg-[#F7F9F6] p-4 space-y-4">
+                <div>
+                  <Label className="mb-2">Gallery Presentation Style</Label>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          mode: "carousel" as GalleryLayoutMode,
+                          title: "Infinite Moving Carousel",
+                          desc: "Seamless continuous horizontal loop with adjustable speed",
+                          icon: Play,
+                        },
+                        {
+                          mode: "collage" as GalleryLayoutMode,
+                          title: "Interactive Grid Collage",
+                          desc: "Balanced multi-size collage with click-to-expand lightbox",
+                          icon: LayoutGrid,
+                        },
+                      ]
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      const active = theme.galleryLayout.mode === opt.mode;
+                      return (
+                        <button
+                          key={opt.mode}
+                          type="button"
+                          onClick={() =>
+                            setTheme((prev) => ({
+                              ...prev,
+                              galleryLayout: {
+                                ...prev.galleryLayout,
+                                mode: opt.mode,
+                              },
+                            }))
+                          }
+                          className={`flex items-start gap-2.5 rounded-[10px] border p-3 text-left transition-all cursor-pointer ${
+                            active
+                              ? "border-[#245C35] bg-[#EAF2E6]/70 ring-1 ring-[#245C35]"
+                              : "border-[#E3E9E1] bg-white hover:border-[#A9D48F]"
+                          }`}
+                        >
+                          <div
+                            className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                              active
+                                ? "bg-[#245C35] text-white"
+                                : "bg-[#F0F4EE] text-[#245C35]"
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#17251B]">
+                              {opt.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] leading-snug text-[#69766B]">
+                              {opt.desc}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {theme.galleryLayout.mode === "carousel" && (
+                    <div>
+                      <Label>Scrolling Speed</Label>
+                      <Select
+                        value={theme.galleryLayout.speed}
+                        onChange={(e) =>
+                          setTheme((prev) => ({
+                            ...prev,
+                            galleryLayout: {
+                              ...prev.galleryLayout,
+                              speed: e.target.value as GalleryScrollSpeed,
+                            },
+                          }))
+                        }
+                      >
+                        <option value="slow">Slow &amp; Relaxed</option>
+                        <option value="medium">Medium (Recommended)</option>
+                        <option value="fast">Fast &amp; Energetic</option>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div>
+                    <Label>Gallery Height</Label>
+                    <Select
+                      value={theme.galleryLayout.height}
+                      onChange={(e) =>
+                        setTheme((prev) => ({
+                          ...prev,
+                          galleryLayout: {
+                            ...prev.galleryLayout,
+                            height: e.target.value as GalleryHeightPreset,
+                          },
+                        }))
+                      }
+                    >
+                      <option value="compact">Compact</option>
+                      <option value="medium">Medium (Balanced)</option>
+                      <option value="tall">Tall Showcase</option>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label>Image Spacing</Label>
+                    <Select
+                      value={String(theme.galleryLayout.spacing)}
+                      onChange={(e) =>
+                        setTheme((prev) => ({
+                          ...prev,
+                          galleryLayout: {
+                            ...prev.galleryLayout,
+                            spacing: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    >
+                      <option value="8">Tight (8px)</option>
+                      <option value="14">Balanced (14px)</option>
+                      <option value="20">Spacious (20px)</option>
+                      <option value="28">Airy (28px)</option>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label>Corner Radius</Label>
+                    <Select
+                      value={String(theme.galleryLayout.cornerRadius)}
+                      onChange={(e) =>
+                        setTheme((prev) => ({
+                          ...prev,
+                          galleryLayout: {
+                            ...prev.galleryLayout,
+                            cornerRadius: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    >
+                      <option value="0">Sharp (0px)</option>
+                      <option value="8">Subtle (8px)</option>
+                      <option value="14">Rounded (14px)</option>
+                      <option value="20">Soft Large (20px)</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-4 pt-1">
+                  {theme.galleryLayout.mode === "carousel" && (
+                    <label className="flex items-center gap-2 text-xs font-medium text-[#17251B] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={theme.galleryLayout.pauseOnHover}
+                        onChange={(e) =>
+                          setTheme((prev) => ({
+                            ...prev,
+                            galleryLayout: {
+                              ...prev.galleryLayout,
+                              pauseOnHover: e.target.checked,
+                            },
+                          }))
+                        }
+                        className="h-3.5 w-3.5 accent-[#245C35]"
+                      />
+                      Pause on hover / touch
+                    </label>
+                  )}
+
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#17251B] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={theme.galleryLayout.showCaptions}
+                      onChange={(e) =>
+                        setTheme((prev) => ({
+                          ...prev,
+                          galleryLayout: {
+                            ...prev.galleryLayout,
+                            showCaptions: e.target.checked,
+                          },
+                        }))
+                      }
+                      className="h-3.5 w-3.5 accent-[#245C35]"
+                    />
+                    Show titles &amp; captions
+                  </label>
+                </div>
+              </div>
+
               {gallery.length === 0 ? (
                 <p className="text-xs text-[#69766B]">
                   No gallery photos added yet. Click &ldquo;Add Photo&rdquo; to build a visual showcase for your visitors.
@@ -1506,37 +1704,18 @@ export function BookingPageBuilderClient({
 
                 {gallery.filter((g) => g.url.trim()).length > 0 && (
                   <div
-                    className="rounded-[10px] border p-3 space-y-2"
+                    className="rounded-[10px] border p-3"
                     style={{
                       backgroundColor: theme.surfaceColor,
                       borderColor: theme.borderColor,
                     }}
                   >
-                    <p
-                      className="text-xs font-bold"
-                      style={resolveElementTextStyle(theme, "headings", previewSurfaceText)}
-                    >
-                      Gallery
-                    </p>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {gallery
-                        .filter((g) => g.url.trim())
-                        .slice(0, 6)
-                        .map((g, idx) => (
-                          <div
-                            key={idx}
-                            className="aspect-video overflow-hidden rounded-[6px] border"
-                            style={{ borderColor: theme.borderColor }}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={g.url}
-                              alt={g.title || `Gallery ${idx + 1}`}
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                        ))}
-                    </div>
+                    <BookingGallerySection
+                      items={gallery}
+                      businessName={business.name}
+                      theme={theme}
+                      compactPreview
+                    />
                   </div>
                 )}
 

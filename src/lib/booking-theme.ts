@@ -25,6 +25,20 @@ export type TypographyElementKey =
   | "faqs"
   | "footerText";
 
+export type GalleryLayoutMode = "carousel" | "collage";
+export type GalleryScrollSpeed = "slow" | "medium" | "fast";
+export type GalleryHeightPreset = "compact" | "medium" | "tall";
+
+export interface GalleryLayoutSettings {
+  mode: GalleryLayoutMode;
+  speed: GalleryScrollSpeed;
+  pauseOnHover: boolean;
+  spacing: number;
+  cornerRadius: number;
+  height: GalleryHeightPreset;
+  showCaptions: boolean;
+}
+
 export interface BookingPageTheme {
   enableHeaderAccent: boolean;
   primaryColor: string;
@@ -38,6 +52,7 @@ export interface BookingPageTheme {
     global: TextStyleSpec;
     elements: Partial<Record<TypographyElementKey, TextStyleSpec>>;
   };
+  galleryLayout: GalleryLayoutSettings;
 }
 
 export const TYPOGRAPHY_ELEMENT_META: Array<{
@@ -114,6 +129,16 @@ export const LETTER_SPACING_OPTIONS = [
   { value: "0.08em", label: "Uppercase Wide (0.08em)" },
 ];
 
+export const DEFAULT_GALLERY_LAYOUT: GalleryLayoutSettings = {
+  mode: "collage",
+  speed: "medium",
+  pauseOnHover: true,
+  spacing: 14,
+  cornerRadius: 14,
+  height: "medium",
+  showCaptions: true,
+};
+
 export const DEFAULT_BOOKING_THEME: BookingPageTheme = {
   enableHeaderAccent: true,
   primaryColor: "#78B957",
@@ -127,6 +152,7 @@ export const DEFAULT_BOOKING_THEME: BookingPageTheme = {
     global: {},
     elements: {},
   },
+  galleryLayout: DEFAULT_GALLERY_LAYOUT,
 };
 
 export function resolveBookingTheme(
@@ -134,6 +160,8 @@ export function resolveBookingTheme(
   settings: any
 ): BookingPageTheme {
   const saved = (settings?.booking_theme || {}) as Partial<BookingPageTheme>;
+  const savedGallery = (saved.galleryLayout ||
+    {}) as Partial<GalleryLayoutSettings>;
   return {
     enableHeaderAccent:
       typeof saved.enableHeaderAccent === "boolean"
@@ -155,6 +183,33 @@ export function resolveBookingTheme(
     typography: {
       global: saved.typography?.global || {},
       elements: saved.typography?.elements || {},
+    },
+    galleryLayout: {
+      mode: savedGallery.mode === "carousel" ? "carousel" : "collage",
+      speed:
+        savedGallery.speed === "slow" || savedGallery.speed === "fast"
+          ? savedGallery.speed
+          : "medium",
+      pauseOnHover:
+        typeof savedGallery.pauseOnHover === "boolean"
+          ? savedGallery.pauseOnHover
+          : true,
+      spacing:
+        typeof savedGallery.spacing === "number"
+          ? savedGallery.spacing
+          : DEFAULT_GALLERY_LAYOUT.spacing,
+      cornerRadius:
+        typeof savedGallery.cornerRadius === "number"
+          ? savedGallery.cornerRadius
+          : DEFAULT_GALLERY_LAYOUT.cornerRadius,
+      height:
+        savedGallery.height === "compact" || savedGallery.height === "tall"
+          ? savedGallery.height
+          : "medium",
+      showCaptions:
+        typeof savedGallery.showCaptions === "boolean"
+          ? savedGallery.showCaptions
+          : true,
     },
   };
 }

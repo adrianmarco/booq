@@ -1081,21 +1081,8 @@ export function BookingPageBuilderClient({
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <span
-                      className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
-                      style={{
-                        backgroundColor: theme.enableHeaderAccent
-                          ? hexToRgba(headerTextColor, 0.16)
-                          : hexToRgba(theme.primaryColor, 0.16),
-                        color: theme.enableHeaderAccent
-                          ? headerTextColor
-                          : theme.accentColor,
-                      }}
-                    >
-                      {business.category}
-                    </span>
                     <h3
-                      className="mt-1.5 font-heading text-lg font-extrabold leading-tight"
+                      className="font-heading text-lg font-extrabold leading-tight"
                       style={resolveElementTextStyle(theme, "headings", headerTextColor)}
                     >
                       {business.name}

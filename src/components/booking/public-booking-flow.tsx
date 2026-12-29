@@ -470,17 +470,8 @@ export function PublicBookingFlow({
                 />
               )}
               <div className="min-w-0">
-              <span
-                className="inline-block rounded-full px-3 py-1 text-xs font-semibold"
-                style={{
-                  backgroundColor: headerBadgeBg,
-                  color: headerBadgeText,
-                }}
-              >
-                {websiteConfig?.hero?.badge || business.category}
-              </span>
               <h1
-                className="mt-2 font-heading text-2xl font-extrabold sm:text-3xl"
+                className="font-heading text-2xl font-extrabold leading-tight sm:text-3xl"
                 style={heroHeadingStyle}
               >
                 {websiteConfig?.hero?.headline || business.name}
